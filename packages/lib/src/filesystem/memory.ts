@@ -51,13 +51,16 @@ export class MemoryFilesystem implements Filesystem {
 	async readdir(path: AbsolutePath): Promise<string[]> {
 		if (!this.dirs.has(path)) throw enoent(path);
 		const prefix = path.endsWith('/') ? path : `${path}/`;
-		const entries: string[] = [];
-		for (const file of this.files.keys()) {
-			if (!file.startsWith(prefix)) continue;
-			const rest = file.slice(prefix.length);
-			if (!rest.includes('/')) entries.push(rest);
+		// Like Node's readdir, list immediate children: files and directories.
+		// Files are stored by full path without creating their parents, so a
+		// seeded `<path>/a/b.md` also lists the directory `a`.
+		const entries = new Set<string>();
+		for (const child of [...this.files.keys(), ...this.dirs]) {
+			if (!child.startsWith(prefix)) continue;
+			const [name] = child.slice(prefix.length).split('/');
+			if (name) entries.add(name);
 		}
-		return entries;
+		return [...entries];
 	}
 
 	async exists(path: AbsolutePath): Promise<boolean> {
