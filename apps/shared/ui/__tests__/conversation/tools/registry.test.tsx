@@ -8,6 +8,7 @@ import {
 	DUCK_DUCK_GO_WEB_SEARCH_PROVIDER_ID,
 	EXA_WEB_SEARCH_PROVIDER_ID,
 	filesystemBundle,
+	skillsExtension,
 	spawnExtension,
 	todoExtension,
 	type ToolUseBlock,
@@ -164,6 +165,67 @@ describe('defaultToolRegistry', () => {
 			expect(screen.queryByText('Spawn')).toBeNull();
 			expect(screen.getByText('SpaceX Starship v3 Launch')).toBeTruthy();
 			expect(screen.getByText('24s')).toBeTruthy();
+		});
+	});
+
+	describe('skill tools', () => {
+		const name = skillsExtension.tools.skill.name;
+
+		it('renders a loading skill with its name', () => {
+			const { container } = renderSummary(
+				name,
+				{ name: 'json-canvas' },
+				{ status: 'in-progress' },
+			);
+
+			expect(container.textContent).toBe('Loading skilljson-canvas');
+		});
+
+		it('renders a loaded skill from raw output', () => {
+			const { container } = renderSummary(
+				name,
+				{ name: 'json-canvas' },
+				{
+					output: {
+						kind: 'loaded',
+						name: 'json-canvas',
+						source: 'claude-code',
+						path: '/vault/.claude/skills/json-canvas/SKILL.md',
+						instructions: 'Use nodes and edges.',
+					},
+				},
+			);
+
+			expect(container.textContent).toBe('Loaded skilljson-canvas');
+		});
+
+		it('renders an unknown skill', () => {
+			const { container } = renderSummary(
+				name,
+				{ name: 'pdf' },
+				{
+					status: 'error',
+					output: { kind: 'unknown', name: 'pdf', available: ['json-canvas'] },
+				},
+			);
+
+			expect(container.textContent).toBe('Unknown skillpdf');
+		});
+
+		it('renders a failed skill call without output', () => {
+			const { container } = renderSummary(
+				name,
+				{ name: 'pdf' },
+				{ status: 'error' },
+			);
+
+			expect(container.textContent).toBe('Skill failedpdf');
+		});
+
+		it('omits the badge when the name is missing', () => {
+			const { container } = renderSummary(name, {}, { status: 'in-progress' });
+
+			expect(container.textContent).toBe('Loading skill');
 		});
 	});
 

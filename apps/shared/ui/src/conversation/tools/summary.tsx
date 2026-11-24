@@ -30,6 +30,28 @@ export function ToolSummary({
 	);
 }
 
+export interface ToolSummaryBadgeProps {
+	children?: ReactNode;
+	className?: string;
+}
+
+/** A named subject of a tool call, such as a child agent or a skill. */
+export function ToolSummaryBadge({
+	children,
+	className,
+}: ToolSummaryBadgeProps) {
+	return (
+		<span
+			className={cn(
+				'min-w-0 truncate rounded-sm bg-accent px-1.5 py-0.5 font-medium text-accent-foreground ring-1 ring-inset ring-ring/10',
+				className,
+			)}
+		>
+			{children}
+		</span>
+	);
+}
+
 export function ToolSummaryDetail({
 	children,
 	className,

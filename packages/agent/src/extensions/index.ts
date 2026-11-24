@@ -104,3 +104,4 @@ export {
 	skillSources,
 	skillsExtension,
 } from './skills/index.js';
+export type { SkillToolOutput } from './skills/index.js';
