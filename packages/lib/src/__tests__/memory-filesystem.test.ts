@@ -26,4 +26,19 @@ describe('MemoryFilesystem.readdir', () => {
 			new MemoryFilesystem().readdir(path('/missing')),
 		).rejects.toThrow('ENOENT');
 	});
+
+	it.each(['/', 'C:/', '//server/share/'])(
+		'lists immediate children of the root %s',
+		async (root) => {
+			const fs = new MemoryFilesystem();
+			fs.seedDir(path(root));
+			fs.seed(path(root + 'note.md'), 'note');
+			fs.seed(path(root + 'skills/pdf/SKILL.md'), 'skill');
+
+			expect((await fs.readdir(path(root))).sort()).toEqual([
+				'note.md',
+				'skills',
+			]);
+		},
+	);
 });

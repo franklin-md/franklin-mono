@@ -1,3 +1,4 @@
+import { directoryPrefix } from '../paths/directory-prefix.js';
 import type { AbsolutePath, FileStat, Filesystem } from './types.js';
 import { toAbsolutePath } from '../paths/index.js';
 
@@ -50,7 +51,7 @@ export class MemoryFilesystem implements Filesystem {
 
 	async readdir(path: AbsolutePath): Promise<string[]> {
 		if (!this.dirs.has(path)) throw enoent(path);
-		const prefix = path.endsWith('/') ? path : `${path}/`;
+		const prefix = directoryPrefix(path);
 		// Like Node's readdir, list immediate children: files and directories.
 		// Files are stored by full path without creating their parents, so a
 		// seeded `<path>/a/b.md` also lists the directory `a`.
