@@ -96,3 +96,7 @@ export type {
 
 // Environment info
 export { environmentInfoExtension } from './environment-info/index.js';
+
+// Skills
+export { skillSources, skillsExtension } from './skills/index.js';
+export type { SkillScope, SkillSource } from './skills/index.js';
