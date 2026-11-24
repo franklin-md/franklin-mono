@@ -11,6 +11,10 @@ import {
 	instructionsExtension,
 	mentionExtension,
 	referenceReadExtension,
+	claudeCodeSkillSource,
+	codexSkillSource,
+	skillSources,
+	skillsExtension,
 	spawnExtension,
 	statusExtension,
 	todoExtension,
@@ -43,6 +47,11 @@ export function createChatExtensions(): FranklinExtension[] {
 		webSearchProviders.of(createExaWebSearchProvider()),
 		webSearchProviders.of(createDuckDuckGoWebSearchProvider()),
 		createWebExtension({}).extension,
+		// Vault skills only: Claude Code and Codex users likely have many
+		// personal skills unrelated to Obsidian.
+		skillSources.of(claudeCodeSkillSource({ kinds: ['project'] })),
+		skillSources.of(codexSkillSource({ kinds: ['project'] })),
+		skillsExtension.extension,
 		spawnExtension.extension,
 		environmentInfoExtension.extension,
 	];
