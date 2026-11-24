@@ -1,3 +1,4 @@
 export { skillsExtension } from './bundle.js';
 export { skillSources } from './configuration.js';
-export type { SkillScope, SkillSource } from './types.js';
+export { claudeCodeSkillSource } from './sources/claude-code.js';
+export { codexSkillSource } from './sources/codex.js';
