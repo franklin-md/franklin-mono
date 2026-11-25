@@ -46,7 +46,7 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 		};
 	}
 
-	bindNamespace(key: string): ProxyRuntime {
+	bindNamespace(key: string): JsonRpcProxyRuntime {
 		const childPrefix = this.prefix ? `${this.prefix}/${key}` : key;
 		return new JsonRpcProxyRuntime(this.state.send, childPrefix, this.state);
 	}

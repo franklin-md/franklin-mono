@@ -18,6 +18,10 @@ export interface PeerBinding<TRemote, TLocal> {
 	): { close(): Promise<void> };
 }
 
+// Which implementation of on(), stream() and resource() a binding uses.
+// Both peers of a duplex must agree.
+export type DescriptorMode = 'native' | 'derived';
+
 export interface PendingRequest {
 	resolve: (value: unknown) => void;
 	reject: (reason: Error) => void;

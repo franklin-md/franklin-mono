@@ -51,7 +51,7 @@ export class JsonRpcServerRuntime implements IServerRuntime {
 		};
 	}
 
-	registerNamespace(key: string): IServerRuntime {
+	registerNamespace(key: string): JsonRpcServerRuntime {
 		const childPrefix = this.prefix ? `${this.prefix}/${key}` : key;
 		return this.cursor(childPrefix, this.options);
 	}

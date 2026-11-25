@@ -12,11 +12,14 @@ import { callable } from '../../../streams/writable/callable.js';
 import type { Duplex } from '../../../streams/types.js';
 import type { JsonRpcMessage } from '../../types.js';
 
-import type { PeerBinding } from './types.js';
+import type { DescriptorMode, PeerBinding } from './types.js';
+import { deriveClient } from './derived/client.js';
+import { deriveServer } from './derived/server.js';
 import { JsonRpcProxyRuntime } from './client/runtime.js';
 import { JsonRpcServerRuntime } from './server/runtime.js';
 
 export type {
+	DescriptorMode,
 	PeerBinding,
 	ClientBindingState,
 	ServerBindingState,
@@ -41,10 +44,12 @@ export function createPeerBinding<
 	duplex,
 	remoteDescriptor,
 	localDescriptor,
+	mode = 'native',
 }: {
 	duplex: Duplex<JsonRpcMessage>;
 	remoteDescriptor: TRemoteDesc;
 	localDescriptor: TLocalDesc;
+	mode?: DescriptorMode;
 }): PeerBinding<ProxyType<TRemoteDesc>, ProxyType<TLocalDesc>> {
 	const write = callable(duplex.writable);
 	const send = (message: JsonRpcMessage) => {
@@ -57,7 +62,7 @@ export function createPeerBinding<
 	const clientRuntime = new JsonRpcProxyRuntime(send);
 	const remote = proxyBindClient(
 		remoteDescriptor,
-		clientRuntime,
+		mode === 'derived' ? deriveClient(clientRuntime) : clientRuntime,
 	) as ProxyType<TRemoteDesc>;
 
 	let bound = false;
@@ -77,7 +82,7 @@ export function createPeerBinding<
 			const registrations = proxyBindServer(
 				localDescriptor,
 				handlers,
-				serverRuntime,
+				mode === 'derived' ? deriveServer(serverRuntime) : serverRuntime,
 			);
 
 			let closed = false;

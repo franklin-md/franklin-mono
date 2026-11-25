@@ -3,9 +3,9 @@ import type { Duplex } from '../../streams/types.js';
 import type { JsonRpcMessage } from '../types.js';
 
 import { createPeerBinding } from './runtime/index.js';
-import type { PeerBinding } from './runtime/index.js';
+import type { DescriptorMode, PeerBinding } from './runtime/index.js';
 
-export type { PeerBinding } from './runtime/index.js';
+export type { DescriptorMode, PeerBinding } from './runtime/index.js';
 export { JsonRpcProxyRuntime, JsonRpcServerRuntime } from './runtime/index.js';
 
 // TODO: Maybe we should really reduce this just to a single Client->Server RPC and just require
@@ -24,11 +24,13 @@ export function bindJsonRpcClient<
 	duplex: Duplex<JsonRpcMessage>;
 	server: TServerDesc;
 	client: TClientDesc;
+	mode?: DescriptorMode;
 }): PeerBinding<ProxyType<TServerDesc>, ProxyType<TClientDesc>> {
 	return createPeerBinding({
 		duplex: options.duplex,
 		remoteDescriptor: options.server,
 		localDescriptor: options.client,
+		mode: options.mode,
 	});
 }
 
@@ -45,10 +47,12 @@ export function bindJsonRpcServer<
 	duplex: Duplex<JsonRpcMessage>;
 	server: TServerDesc;
 	client: TClientDesc;
+	mode?: DescriptorMode;
 }): PeerBinding<ProxyType<TClientDesc>, ProxyType<TServerDesc>> {
 	return createPeerBinding({
 		duplex: options.duplex,
 		remoteDescriptor: options.client,
 		localDescriptor: options.server,
+		mode: options.mode,
 	});
 }

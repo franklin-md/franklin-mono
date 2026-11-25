@@ -1,33 +1,38 @@
 import { describe, expect, it, vi } from 'vitest';
 import { namespace, on } from '../../../../proxy/index.js';
-import { bindPeers, flush } from './bind-peers.js';
+import type { DescriptorMode } from '../index.js';
+import { MODES, bindPeers, flush } from './bind-peers.js';
 
 const descriptor = namespace({
 	onTick: on<number>(),
 });
 
-function bind() {
+function bind(mode: DescriptorMode) {
 	const listeners = new Set<(data: number) => void>();
 	const unsubscribed = vi.fn();
-	const peers = bindPeers(descriptor, {
-		onTick(callback) {
-			listeners.add(callback);
-			callback(0);
-			return () => {
-				listeners.delete(callback);
-				unsubscribed();
-			};
+	const peers = bindPeers(
+		descriptor,
+		{
+			onTick(callback) {
+				listeners.add(callback);
+				callback(0);
+				return () => {
+					listeners.delete(callback);
+					unsubscribed();
+				};
+			},
 		},
-	});
+		mode,
+	);
 	const emit = (value: number) => {
 		for (const listener of listeners) listener(value);
 	};
 	return { ...peers, emit, unsubscribed };
 }
 
-describe('JSON-RPC on()', () => {
+describe.each(MODES)('JSON-RPC on() (%s)', (mode) => {
 	it('delivers pushes in order, including one made during subscribe', async () => {
-		const { remote, emit } = bind();
+		const { remote, emit } = bind(mode);
 		const seen: number[] = [];
 
 		remote.onTick((value) => seen.push(value));
@@ -40,7 +45,7 @@ describe('JSON-RPC on()', () => {
 	});
 
 	it('keeps subscriptions independent', async () => {
-		const { remote, emit } = bind();
+		const { remote, emit } = bind(mode);
 		const first: number[] = [];
 		const second: number[] = [];
 
@@ -57,7 +62,7 @@ describe('JSON-RPC on()', () => {
 	});
 
 	it('unsubscribes on the server when the client unsubscribes', async () => {
-		const { remote, unsubscribed } = bind();
+		const { remote, unsubscribed } = bind(mode);
 
 		const stop = remote.onTick(() => {});
 		await flush();
@@ -68,7 +73,7 @@ describe('JSON-RPC on()', () => {
 	});
 
 	it('unsubscribes live subscriptions when the server closes', async () => {
-		const { remote, closeServer, unsubscribed } = bind();
+		const { remote, closeServer, unsubscribed } = bind(mode);
 
 		remote.onTick(() => {});
 		await flush();
