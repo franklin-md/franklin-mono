@@ -7,7 +7,7 @@ import {
 import { isRequest } from '../../types.js';
 import { RpcError } from '../../errors.js';
 import { createFailure } from '../../message/failure.js';
-import { observe } from '../../../streams/readable/observe.js';
+import { pump } from '../../../streams/readable/pump.js';
 import { callable } from '../../../streams/writable/callable.js';
 import type { Duplex } from '../../../streams/types.js';
 import type { JsonRpcMessage } from '../../types.js';
@@ -72,20 +72,18 @@ export function createPeerBinding<
 			if (bound) throw new Error('Already bound');
 			bound = true;
 
-			const serverRuntime = new JsonRpcServerRuntime(
-				send,
-				onError ?? console.error,
-			);
 			const reportError = onError ?? console.error;
+			const serverRuntime = new JsonRpcServerRuntime(send, reportError);
 			const registrations = proxyBindServer(
 				localDescriptor,
 				handlers,
 				serverRuntime,
 			);
 
-			const observer = observe(duplex.readable);
+			let closed = false;
 
-			observer.subscribe((msg) => {
+			const dispatch = (msg: JsonRpcMessage) => {
+				if (closed) return;
 				// A throwing handler must not end dispatch for the whole binding.
 				try {
 					if (clientRuntime.handleMessage(msg)) return;
@@ -101,11 +99,18 @@ export function createPeerBinding<
 				} catch (error: unknown) {
 					reportError(error);
 				}
+			};
+
+			// When the peer goes away nothing will answer, so outstanding and
+			// future calls reject instead of hanging.
+			void pump(duplex.readable, dispatch).then(() => {
+				if (!closed) clientRuntime.close();
 			});
 
 			return {
 				async close() {
-					observer.dispose();
+					if (closed) return;
+					closed = true;
 					clientRuntime.close();
 					serverRuntime.close();
 					await registrations.dispose();
