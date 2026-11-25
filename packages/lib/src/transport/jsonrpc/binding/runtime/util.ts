@@ -12,6 +12,8 @@ export function toErrorPayload(error: unknown): JsonRpcErrorPayload {
 }
 
 export function closePending(state: ClientBindingState, error: Error): void {
+	state.closed = true;
+	state.routes.clear();
 	for (const [, pending] of state.pendingRequests) {
 		pending.reject(error);
 	}

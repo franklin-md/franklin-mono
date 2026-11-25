@@ -6,6 +6,7 @@ import {
 } from '../../../../proxy/index.js';
 import { isRequest } from '../../types.js';
 import { RpcError } from '../../errors.js';
+import { createFailure } from '../../message/failure.js';
 import { observe } from '../../../streams/readable/observe.js';
 import { callable } from '../../../streams/writable/callable.js';
 import type { Duplex } from '../../../streams/types.js';
@@ -75,19 +76,30 @@ export function createPeerBinding<
 				send,
 				onError ?? console.error,
 			);
-			proxyBindServer(localDescriptor, handlers, serverRuntime);
+			const reportError = onError ?? console.error;
+			const registrations = proxyBindServer(
+				localDescriptor,
+				handlers,
+				serverRuntime,
+			);
 
 			const observer = observe(duplex.readable);
 
 			observer.subscribe((msg) => {
-				if (clientRuntime.handleMessage(msg)) return;
-				if (serverRuntime.handleMessage(msg)) return;
-				if (isRequest(msg)) {
-					send({
-						jsonrpc: '2.0',
-						id: msg.id,
-						error: RpcError.methodNotFound(msg.method).toPayload(),
-					});
+				// A throwing handler must not end dispatch for the whole binding.
+				try {
+					if (clientRuntime.handleMessage(msg)) return;
+					if (serverRuntime.handleMessage(msg)) return;
+					if (isRequest(msg)) {
+						send(
+							createFailure(
+								msg.id,
+								RpcError.methodNotFound(msg.method).toPayload(),
+							),
+						);
+					}
+				} catch (error: unknown) {
+					reportError(error);
 				}
 			});
 
@@ -96,6 +108,7 @@ export function createPeerBinding<
 					observer.dispose();
 					clientRuntime.close();
 					serverRuntime.close();
+					await registrations.dispose();
 					await duplex.dispose();
 				},
 			};
