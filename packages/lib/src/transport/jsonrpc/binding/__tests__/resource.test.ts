@@ -8,7 +8,7 @@ import {
 } from '../../../../proxy/index.js';
 import { createDuplexPair } from '../../../in-memory/index.js';
 import { RpcError } from '../../errors.js';
-import { MODES, bindPeers, flush } from './bind-peers.js';
+import { bindPeers, flush } from './bind-peers.js';
 
 class Counter {
 	private value: number;
@@ -36,20 +36,16 @@ const counterDescriptor = namespace({
 	),
 });
 
-describe.each(MODES)('JSON-RPC resource() (%s)', (mode) => {
+describe('JSON-RPC resource()', () => {
 	function bindCounters() {
 		const instances: Counter[] = [];
-		const peers = bindPeers(
-			counterDescriptor,
-			{
-				counter: async (start: number) => {
-					const instance = new Counter(start);
-					instances.push(instance);
-					return instance;
-				},
+		const peers = bindPeers(counterDescriptor, {
+			counter: async (start: number) => {
+				const instance = new Counter(start);
+				instances.push(instance);
+				return instance;
 			},
-			mode,
-		);
+		});
 		return { ...peers, instances };
 	}
 
@@ -76,15 +72,11 @@ describe.each(MODES)('JSON-RPC resource() (%s)', (mode) => {
 	});
 
 	it('rejects connect when the factory fails', async () => {
-		const { remote } = bindPeers(
-			counterDescriptor,
-			{
-				counter: async () => {
-					throw new Error('no capacity');
-				},
+		const { remote } = bindPeers(counterDescriptor, {
+			counter: async () => {
+				throw new Error('no capacity');
 			},
-			mode,
-		);
+		});
 
 		await expect(remote.counter(0)).rejects.toThrow('no capacity');
 	});
@@ -109,7 +101,7 @@ describe.each(MODES)('JSON-RPC resource() (%s)', (mode) => {
 	});
 });
 
-describe.each(MODES)('JSON-RPC resource(stream()) (%s)', (mode) => {
+describe('JSON-RPC resource(stream())', () => {
 	const descriptor = namespace({
 		spawn: resource(stream<string, string>()),
 	});
@@ -117,25 +109,21 @@ describe.each(MODES)('JSON-RPC resource(stream()) (%s)', (mode) => {
 	function bind() {
 		const disposed = vi.fn();
 		const locals: Array<ReturnType<typeof createDuplexPair<string>>['b']> = [];
-		const peers = bindPeers(
-			descriptor,
-			{
-				spawn: async () => {
-					const pair = createDuplexPair<string>();
-					locals.push(pair.b);
-					// The process speaks first, before the client has the lease.
-					void pair.b.writable.getWriter().write('ready');
-					return {
-						...pair.a,
-						dispose: async () => {
-							disposed();
-							await pair.a.dispose();
-						},
-					};
-				},
+		const peers = bindPeers(descriptor, {
+			spawn: async () => {
+				const pair = createDuplexPair<string>();
+				locals.push(pair.b);
+				// The process speaks first, before the client has the lease.
+				void pair.b.writable.getWriter().write('ready');
+				return {
+					...pair.a,
+					dispose: async () => {
+						disposed();
+						await pair.a.dispose();
+					},
+				};
 			},
-			mode,
-		);
+		});
 		return { ...peers, disposed, locals };
 	}
 
@@ -179,7 +167,7 @@ describe.each(MODES)('JSON-RPC resource(stream()) (%s)', (mode) => {
 	});
 });
 
-describe.each(MODES)('JSON-RPC resource(namespace(on())) (%s)', (mode) => {
+describe('JSON-RPC resource(namespace(on()))', () => {
 	const descriptor = namespace({
 		listen: resource(
 			namespace({
@@ -192,20 +180,16 @@ describe.each(MODES)('JSON-RPC resource(namespace(on())) (%s)', (mode) => {
 	it('pushes within a lease and unsubscribes when it is disposed', async () => {
 		const unsubscribed = vi.fn();
 		let push: ((data: string) => void) | undefined;
-		const { remote } = bindPeers(
-			descriptor,
-			{
-				listen: async () => ({
-					onRequest(callback: (data: string) => void) {
-						push = callback;
-						return unsubscribed;
-					},
-					respond: async (id: string, status: number) => `${id}:${status}`,
-					dispose: async () => {},
-				}),
-			},
-			mode,
-		);
+		const { remote } = bindPeers(descriptor, {
+			listen: async () => ({
+				onRequest(callback: (data: string) => void) {
+					push = callback;
+					return unsubscribed;
+				},
+				respond: async (id: string, status: number) => `${id}:${status}`,
+				dispose: async () => {},
+			}),
+		});
 		const lease = await remote.listen();
 		const seen: string[] = [];
 

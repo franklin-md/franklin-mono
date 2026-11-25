@@ -3,9 +3,6 @@ import type {
 	MethodHandler,
 	NotificationHandler,
 	EventHandler,
-	OnHandler,
-	ResourceFactory,
-	Transport,
 } from '../../../../../proxy/index.js';
 import { createFailure } from '../../../message/failure.js';
 import { createStreamUpdate } from '../../../message/stream-update.js';
@@ -16,44 +13,38 @@ import {
 	isNotification,
 	isStreamCancelNotification,
 } from '../../../types.js';
-import { registerOn } from '../native/on/server.js';
-import { registerResource } from '../native/resource/server.js';
-import { registerTransport } from '../native/stream/server.js';
 import { decodeParams } from '../params/decode.js';
 import type { ServerBindingState } from '../types.js';
 import { toErrorPayload } from '../util.js';
 import { register } from './register.js';
 
-interface CursorOptions {
-	onStreamRemoteClose?: () => Promise<void>;
-}
-
 export class JsonRpcServerRuntime implements IServerRuntime {
 	private readonly state: ServerBindingState;
 	private readonly prefix: string;
-	private readonly options: CursorOptions;
 
 	constructor(
 		send: (message: JsonRpcMessage) => void,
 		onError: (error: unknown) => void,
 		prefix?: string,
 		state?: ServerBindingState,
-		options?: CursorOptions,
 	) {
 		this.prefix = prefix ?? '';
-		this.options = options ?? {};
 		this.state = state ?? {
 			send,
 			onError,
 			handlers: new Map(),
 			activeStreams: new Map(),
-			nextLeaseId: 0,
 		};
 	}
 
 	registerNamespace(key: string): JsonRpcServerRuntime {
 		const childPrefix = this.prefix ? `${this.prefix}/${key}` : key;
-		return this.cursor(childPrefix, this.options);
+		return new JsonRpcServerRuntime(
+			this.state.send,
+			this.state.onError,
+			childPrefix,
+			this.state,
+		);
 	}
 
 	registerMethod(handler: MethodHandler): () => void {
@@ -69,30 +60,6 @@ export class JsonRpcServerRuntime implements IServerRuntime {
 
 	registerEvent(handler: EventHandler): () => void {
 		return register(this.state, this.prefix, { kind: 'event', handler });
-	}
-
-	registerOn(handler: OnHandler): () => void {
-		return registerOn(this.state, this.prefix, handler);
-	}
-
-	// TODO: rename to registerTransport when stream() descriptor is renamed
-	registerTransport(transport: Transport): () => Promise<void> {
-		return registerTransport(
-			this.state,
-			this.prefix,
-			transport,
-			this.options.onStreamRemoteClose,
-		);
-	}
-
-	registerResource(factory: ResourceFactory): () => Promise<void> {
-		return registerResource(
-			this.state,
-			this.prefix,
-			factory,
-			(prefix, onStreamRemoteClose) =>
-				this.cursor(prefix, { onStreamRemoteClose }),
-		);
 	}
 
 	handleMessage(msg: JsonRpcMessage): boolean {
@@ -139,16 +106,6 @@ export class JsonRpcServerRuntime implements IServerRuntime {
 			void iterator.return?.();
 		}
 		this.state.activeStreams.clear();
-	}
-
-	private cursor(prefix: string, options: CursorOptions): JsonRpcServerRuntime {
-		return new JsonRpcServerRuntime(
-			this.state.send,
-			this.state.onError,
-			prefix,
-			this.state,
-			options,
-		);
 	}
 
 	private dispatchRequest(

@@ -3,19 +3,13 @@ import type {
 	MethodHandler,
 	NotificationHandler,
 	EventHandler,
-	OnHandler,
-	ResourceBinding,
-	Transport,
 } from '../../../../../proxy/index.js';
 import { createNotification } from '../../../message/notification.js';
 import { createRequest } from '../../../message/request.js';
 import { createStreamCancel } from '../../../message/stream-cancel.js';
 import type { JsonRpcMessage } from '../../../types.js';
-import { isNotification, isResponse } from '../../../types.js';
+import { isResponse } from '../../../types.js';
 import { AsyncEventQueue } from '../../event-queue.js';
-import { bindOn } from '../native/on/client.js';
-import { bindResource } from '../native/resource/client.js';
-import { bindTransport } from '../native/stream/client.js';
 import { encodeParams } from '../params/encode.js';
 import type { ClientBindingState, PendingRequest } from '../types.js';
 import { call } from './call.js';
@@ -41,7 +35,6 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 			nextId: 0,
 			pendingRequests: new Map<number, PendingRequest>(),
 			pendingStreams: new Map<number, AsyncEventQueue<unknown>>(),
-			routes: new Map<string, (params: unknown) => void>(),
 			closed: false,
 		};
 	}
@@ -80,34 +73,11 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 		};
 	}
 
-	bindOn(): OnHandler {
-		return bindOn(this.state, this.prefix);
-	}
-
-	bindTransport(): Transport {
-		return bindTransport(this.state, this.prefix);
-	}
-
-	bindResource(): ResourceBinding {
-		return bindResource(
-			this.state,
-			this.prefix,
-			(prefix) => new JsonRpcProxyRuntime(this.state.send, prefix, this.state),
-		);
-	}
-
 	handleMessage(msg: JsonRpcMessage): boolean {
 		if (isResponse(msg)) {
 			if (handleResponseForStream(this.state, msg)) return true;
 			if (handleResponseForRequest(this.state, msg)) return true;
 			return false;
-		}
-		if (isNotification(msg)) {
-			const route = this.state.routes.get(msg.method);
-			if (route) {
-				route(msg.params);
-				return true;
-			}
 		}
 		if (handleStreamUpdateNotification(this.state, msg)) return true;
 		return false;

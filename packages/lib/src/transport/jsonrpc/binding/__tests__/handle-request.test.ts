@@ -11,7 +11,6 @@ function createClientState(
 		nextId: 0,
 		pendingRequests: new Map(),
 		pendingStreams: new Map(),
-		routes: new Map(),
 		closed: false,
 		...overrides,
 	};

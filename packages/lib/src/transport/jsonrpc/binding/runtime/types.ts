@@ -18,10 +18,6 @@ export interface PeerBinding<TRemote, TLocal> {
 	): { close(): Promise<void> };
 }
 
-// Which implementation of on(), stream() and resource() a binding uses.
-// Both peers of a duplex must agree.
-export type DescriptorMode = 'native' | 'derived';
-
 export interface PendingRequest {
 	resolve: (value: unknown) => void;
 	reject: (reason: Error) => void;
@@ -54,7 +50,6 @@ export interface ServerBindingState {
 	onError: (error: unknown) => void;
 	handlers: Map<string, RegisteredHandler>;
 	activeStreams: Map<number, AsyncIterator<unknown>>;
-	nextLeaseId: number;
 }
 
 // --- Client-side state (makes outgoing calls) ---
@@ -64,7 +59,5 @@ export interface ClientBindingState {
 	nextId: number;
 	pendingRequests: Map<number, PendingRequest>;
 	pendingStreams: Map<number, AsyncEventQueue<unknown>>;
-	// Inbound notifications addressed to a client-side listener, keyed by method.
-	routes: Map<string, (params: unknown) => void>;
 	closed: boolean;
 }
