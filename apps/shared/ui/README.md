@@ -187,6 +187,8 @@ Only rows in view render, using [TanStack Virtual](https://tanstack.com/virtual/
 
 `PromptSurface`, `PromptFooter`, `PromptFooterControls`, and `PromptSubmitButton` compose the same prompt appearance around host-owned input and submission behavior. `PromptContainer` adds chat's outer spacing; `PromptSurface` can also style an existing form with `asChild`.
 
+`PromptSubmitButton` and `PromptStopButton` are separate icon-only buttons. Their accessible names default to "Send" and "Stop"; pass `aria-label` to change them. `SharedPromptAgentControl` composes them with the headless `PromptAgentControl`, which shows Stop while a turn runs. Both size themselves from the surrounding [layout density](#layout-density).
+
 `ModelPicker` is a prebuilt recipe for the model and effort composition that Inbox, Quick Edit and chat share. The caller owns both values; the recipe owns only its popover's open state and does not read or change an active agent:
 
 ```tsx
@@ -239,6 +241,32 @@ Inbox supplies its persisted preferences and all supported reasoning levels, and
 queues submissions independently of chat. Standalone `ThinkingControl` and
 `ThinkingToggle` remain available for other compositions. Reusing the prompt
 surface does not require TipTap or mentions.
+
+## Layout density
+
+A layout states its density once, and controls that opt in pick their size from it:
+
+```tsx
+<LayoutProvider density="compact">
+	<PromptAgentControl
+		send={<PromptSubmitButton />}
+		cancel={<PromptStopButton />}
+	/>
+</LayoutProvider>
+```
+
+`density` is `'compact'` or `'comfortable'`. Without a provider it is `'comfortable'`, so nothing changes size until a layout opts in. Each density maps a control kind to one of `Button`'s size steps, which stay the single source of truth:
+
+| Kind         | `compact`        | `comfortable`    |
+| ------------ | ---------------- | ---------------- |
+| `button`     | `xs` (24px)      | `sm` (32px)      |
+| `iconButton` | `icon-sm` (28px) | `icon-md` (32px) |
+
+`classes` replaces a kind's class, for example `classes={{ iconButton: 'h-9 w-9' }}`. Overrides are for size and spacing only; colors and shape stay with the control. Nested providers inherit the parent's density and overrides unless they set their own, and overrides merge per kind.
+
+Controls opt in with `useLayoutClass(kind)`, ordering their classes as their own look, then the layout class, then the caller's `className`, so a caller can still size one instance. `Button` itself does not read the layout. `PromptSubmitButton` and `PromptStopButton` opt in; `IconButton` stays at `icon-sm`.
+
+React context reaches through portals, so `PopoverContent` and `DialogContent` wrap their children in `LayoutReset`: floating surfaces keep the default sizes whatever layout opened them. Wrap other portal content in `LayoutReset` yourself.
 
 ## Composing a compact popover
 

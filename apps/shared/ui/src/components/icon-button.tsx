@@ -20,8 +20,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
 			<Button
 				ref={ref}
 				variant={variant}
-				size="icon"
-				className={cn('h-7 w-7', className)}
+				size="icon-sm"
+				className={className}
 				{...props}
 			>
 				<Icon className={cn('h-3.5 w-3.5', iconClassName)} />

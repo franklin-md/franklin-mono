@@ -10,6 +10,17 @@ export {
 	type ApplicationProviderProps,
 } from './application-context.js';
 
+// layout
+export { LayoutProvider } from './layout/provider.js';
+export { LayoutReset } from './layout/reset.js';
+export { useLayoutClass } from './layout/use-layout-class.js';
+export type {
+	ControlKind,
+	Density,
+	LayoutClasses,
+	LayoutProviderProps,
+} from './layout/types.js';
+
 // primitives (shadcn/radix base components)
 export { Badge, badgeVariants, type BadgeProps } from './primitives/badge.js';
 export {
@@ -179,6 +190,7 @@ export {
 export { SharedPromptAgentControl } from './conversation/input/shared-prompt-agent-control.js';
 export { PromptSurface } from './conversation/input/prompt-surface.js';
 export { PromptSubmitButton } from './conversation/input/prompt-submit-button.js';
+export { PromptStopButton } from './conversation/input/prompt-stop-button.js';
 export { ThinkingControl } from './conversation/input/thinking/control.js';
 export { ThinkingToggle } from './conversation/input/thinking-toggle.js';
 export { ModelPicker } from './conversation/input/model-selector/picker.js';

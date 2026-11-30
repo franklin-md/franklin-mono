@@ -1,6 +1,7 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import * as React from 'react';
 
+import { LayoutReset } from '../layout/reset.js';
 import { cn } from '../lib/cn.js';
 import { usePortalContainer } from '../lib/portal-container.js';
 
@@ -13,7 +14,7 @@ const PopoverAnchor = PopoverPrimitive.Anchor;
 const PopoverContent = React.forwardRef<
 	React.ComponentRef<typeof PopoverPrimitive.Content>,
 	React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(({ className, align = 'start', sideOffset = 4, ...props }, ref) => {
+>(({ className, align = 'start', sideOffset = 4, children, ...props }, ref) => {
 	const container = usePortalContainer();
 	return (
 		<PopoverPrimitive.Portal container={container}>
@@ -32,7 +33,9 @@ const PopoverContent = React.forwardRef<
 					className,
 				)}
 				{...props}
-			/>
+			>
+				<LayoutReset>{children}</LayoutReset>
+			</PopoverPrimitive.Content>
 		</PopoverPrimitive.Portal>
 	);
 });
