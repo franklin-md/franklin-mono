@@ -294,6 +294,31 @@ The panel on this idea (2026-12-03, skill `consult-experts`; each answered alone
 - They differ on whether to commit by commuting now (Codex, DeepSeek) or only after the two earlier statements are relaxed and the log shows the need (Neon).
 - Claude Opus, the optional fourth, was not asked. The hosting provider behind OpenRouter was not verified. The full answers are in `docs/commute-panel-reading.md`, local only.
 
+Ninth round, the same day (dictated): what the log settles, re-expressing a contribution, and what comes next.
+
+- **The log settles attribution.** "we've basically solved the attribution problem with this log."
+- **An undone change: nothing happens.** "we said that the mechanism for this was that nothing should happen ... Yeah, nothing should happen, is what we decided." And: "Aren't we saying that if B undoes A, Then effectively it's as if the change never happened? I'm okay for another branch's undo to stay pending."
+- **A concern, churn on one line.** "you get a lot of churn on the same line, like it's added, it's removed, it's added back again, and it's A, B, and then A. Like that, now seems wrong, a little bit wrong, and I'm not quite sure how we resolve it."
+- **Commuting will not always work; then the contribution is re-expressed.** "We don't want commutation to work all the time. Like there will be times when it will conflict, and what you have to do is, I sort of, I had a term for this. I don't know if it's good at all, but I think I called it something like rearticulation." The vault notes say "articulate".
+- **The order made is not the order committed.** "say A does something, then B does something, but in fact, it makes sense from a like what the branches do to do them in the opposite order, for example, one is a refactor and one is an addition. You kind of want to do in general refactors first. In that case, you may need to re-express the diffs that A is supposed to commit on those conflicting lines in a way that looks like none of the patches or even the commutations of patches."
+- **Within one line it needs more than line patches.** "if it's on a contested line and it's like I append it to the end of the line or I insert it like midway through, you need something a little smarter, in my opinion."
+- **Not followed, and explained in reply:** "the first writer commits its own text"; "the order across branches" ("That doesn't make any sense to me"); "adopt the log" ("Do you mean the log of, diff of, patches?"); the jj rebase problem ("interesting. I don't quite follow exactly that issue").
+- **What comes next.** "as we move to the question of propagation and specifically commit. How do you translate the log into a commit with notions of resolving conflicts, the possibility of contestation, if we haven't, if we actually haven't resolved that, following dependencies, et cetera, and also making it like thread safe, potentially, where conflicts get resolved somehow. Conflicts get resolved along the branch, presumably. That's what I want to discuss next."
+
+Tested (2026-12-03): re-expressing a contribution by words, on the example in the vault note (`Version Control Scenarios.md`, "Contested hunk, both uncommitted"). The megamerge has `text-[var(--x)]`. A appends a class first, R replaces the token second, and the disk has `text-destructive font-bold`.
+
+- R's patch as logged does not commute past A's: the same line. A plain three-way merge by words refuses it too, because the two edits are neighbours.
+- A rule of about thirty lines, which maps R's edit back through the words A left alone, gives R's contribution on the megamerge: `text-[var(--x)]` to `text-destructive`.
+- In jj: R commits that. What is left pending is recomputed as `text-destructive` to `text-destructive font-bold`, for A. Nothing is conflicted and the file on disk does not change. A then commits what is left once A depends on R, cleanly.
+- The same rule on other lines: A inserts a word midway and R replaces the last word, answered. Both change the same word, or R edits the word A added: no answer, so the agent has to write the contribution.
+
+Agent's proposals from this round (not decided):
+
+- **Undo.** When a step exactly undoes an earlier pending patch, both leave the log, and neither branch has anything to commit. This also settles A adds, B removes, A adds back: the first two cancel and one patch by A is left. The branch whose patch was undone should be told.
+- **Churn that is not an exact undo** (A writes X, B changes it to Y, A changes it to Z) cancels nothing, and each patch is built on the one before. It needs re-expressing.
+- **The order patches were made in is evidence. The order they are committed in comes from the branch graph.**
+- **Three rungs for a contribution to a contested region:** the patch commutes by lines as it is; or it is re-expressed by words mechanically; or the agent writes it. In every case the check is the same: the megamerge plus the contribution plus what is left equals the files on disk, and what is left goes to the other branch.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
