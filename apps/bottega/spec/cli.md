@@ -379,6 +379,57 @@ Agent's reading (proposed, not decided):
 - Commit has two parts. Choosing the text "megamerge plus this branch's part" is attribution's work, and the log serves it. Pushing that text back is what `ojj` does today and needs nothing from the log.
 - The design space is the two refusals. A hunk two branches touched: one side has to be stated. A difference that conflicts on the branch's head: today undone. The tenth round's test is this second case carried on in place of undone, for a child branch: the agent resolves the new commit (its own side), and each child's conflict takes the known text. It is the notes' "orthogonal refactor" scenario.
 
+### The direction (the person, 2026-12-03)
+
+"I think this is our design. Honestly, this seems quite good. I want to record this as like, I think the direction we're going in." It replaces the earlier rounds where they differ.
+
+- **Priorities.** "What's important is correctness, concurrent safety; the throughput can come later."
+- **The log.** Uncommitted work is the megamerge plus an ordered log of patches, each with its branch. Patches are by line; two that touch the same line do not commute. "we've basically solved the attribution problem with this log."
+- **Not the whole history.** "I don't think you need to store the whole history." "Patches can just get coalesced until you get one big attribution." Order has to survive only where two branches touched the same lines.
+- **Invariant 1.** "when you commit attribute hunks, attributed hunks to a branch, the resulting state. Of the mega merge plus the resulting log should be exactly the same as prior to the commit. This is an invariant that must always hold in whatever form the log takes".
+- **Invariant 2.** "if the patch in the log goes from like C to C prime, then when you commit that patch and you propagate the very start context of the log, no longer has that patch, and the context is C prime." It "is a check that is always done at the end of" `bot commit`.
+- **One commit at a time.** "only one branch can commit at a time ... committing is a little like doing a rebase in the sense that it is this online multi-step process that blocks others from continuing"; the branch "takes up, in a sense, a kind of commit lock".
+- **Edits are not blocked by a commit.** "the nice part of our log rule is that it actually allows for patches to keep on being added so it doesn't block writes that are happening on desk."
+- **A fixed set of patches.** "all of the patches on that branch, as viewed as a snapshot at the time of commit, i.e., you have like Patch IDs or patch timestamps".
+- **To the start of the log.** "doing as much automatic progress as possible in the form of coalescing patches, Commuting, and where a commutation is automatic, good. Where it's not automatic, asking the agent to resolve it." How an agent resolved a conflicting line is kept, "to allow for ... ambiguous commutations to become less ambiguous in the future".
+- **Sending back.** "It does feel kind of like a good idea to do this sort of theory of passing back along the children." Found by the agent and taken into the direction: passing the patch back along the children gives the same result as jj putting it on the branch's head and rebasing the children, so sending back is jj's rebase, with each conflict resolved on the commit where jj records it.
+- **If the check fails.** "if it fails this in some way, there should be a way to do a second pass to Fix it, and it may even make sense to be doing this in a, like a sub agent should run this or something."
+
+The steps of `bot commit` under this direction:
+
+1. Take the commit lock. Edits keep appending to the log.
+2. Fix the set of the branch's patches by id.
+3. Coalesce and swap them to the start of the log, asking the agent where a swap is not automatic. Each swap keeps invariant 1.
+4. Hand the patch at the start to jj: a commit after the branch's head, everything above rebased.
+5. Resolve the conflicts jj records, commit by commit.
+6. Check invariant 2: the megamerge equals C′. Only then does the patch leave the log and the lock is released.
+
+What is Bottega's and what is jj's:
+
+- Bottega's: the log, coalescing, the swaps, the commit lock, the check.
+- jj's: applying the patch to the branch's head and rebasing every path above it in one operation; keeping each conflict in the commit where it arises and not in the files on disk; undoing the whole operation; recomputing the megamerge.
+
+Agent's proposals on a failed check (not decided):
+
+- The patch leaves the log only after the check passes. Until then the whole commit can be undone in one jj operation and nothing is lost.
+- The check names the exact lines where the megamerge differs from C′. Where a branch above the committing branch holds such a line, its head must read as C′ does there; a tool can set that with no agent, then check again.
+- Where no branch above holds the line (a parallel branch), no second pass can fix it. It needs a dependency.
+- The check fixes the sum, not the split. A branch's own side can still be wrong on that branch alone; only building or reviewing that branch shows it.
+- A subagent fits the resolving: the inputs are the conflicted commits and C′, the result passes or fails exactly, and it writes no files on disk. The two answers that need intent, a swap that is not automatic and the branch's own side of a line, should come from the committing agent.
+
+Open under this direction (2026-12-03):
+
+1. The exact rule for when two patches swap automatically (the same line never; side by side?), and how an agent's stated swap is stored and used again.
+2. Which branch goes first when two branches' pending patches conflict, and who may add the dependency. Set aside by the person in the tenth round.
+3. Patches with no branch: a shell command that was not recognised, the person's own edits. How they sit in the log and how they are claimed.
+4. How the log is carried over when the megamerge changes for a reason other than a commit: a sync with trunk, a dependency change, a branch added or closed.
+5. Failure: undoing an abandoned commit, the commit lock when its holder dies, and how the edit lock, the commit lock and jj's own lock nest.
+6. Undo by another branch: both patches cancel, or the undo stays pending. The person said both.
+7. Whether the first patch on a contested line is committed as it is. Invariant 2 implies yes.
+8. Who resolves a conflict in a child's commit: the committing agent, a subagent, or the child's agent.
+
+Deferred by the person: the on-disk format; how skills and hooks are updated; notes in place of intents; what `bot init` does in full.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
