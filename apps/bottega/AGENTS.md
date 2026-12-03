@@ -8,13 +8,14 @@ These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`
 - Commit your own lines to your lane with `ojj commit`. Use plain `jj` only to read, with `--ignore-working-copy`.
 - Do not run `but` (GitButler) or any git write. The repository is also a GitButler workspace; its branches and workspace are not yours to touch.
 - Do not create lanes, change dependencies, push, land or open a pull request unless the person asks.
+- Hand work for another lane to a new Fable agent on that lane: `ojj agent <branch> --agent claude --model claude-fable-5-2 -m "…"` (the person, 2026-11-30, in orca-jj: "hand off to fable agents goihng forwards").
 
 ## The frozen copy
 
 - `docs/orca-jj/` is a frozen copy of the jj Lanes spec, log, evidence and skills from the `orca-jj` repository. Read it and cite it. Never edit, reformat or renumber it: the log's Cautions are cited by number and the spec by section.
 - Prettier skips every Markdown file under `apps/bottega`, and ESLint skips the frozen copy. Keep the checks passing that way, not by rewriting the copy.
 - The log (`docs/orca-jj/docs/jj-experiment.md`), the evidence (`docs/orca-jj/docs/evidence/`) and any temporary reading guide are local only: `.gitignore` here excludes them. Never commit them.
-- `docs/orca-jj/AGENTS.md` and `docs/orca-jj/skills/` are records of orca-jj's rules and skills. They are not rules for this folder, and the skills are not installed from there.
+- `docs/orca-jj/skills/` is a record of the skills as they were. They are not installed from there.
 - Never write in `/Users/afv/git/orca-jj`.
 
 ## The spec

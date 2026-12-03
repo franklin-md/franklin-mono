@@ -1,39 +1,24 @@
 # orca-jj: frozen inputs
 
-These files are a frozen copy of the jj Lanes experiment that Bottega replaces. They are inputs to the Bottega spec ([`../../SPEC.md`](../../SPEC.md)): read them, cite them, never edit them. This `README.md` is the only file here that is not a copy.
+A copy of the documents of jj Lanes, the experiment Bottega replaces. They are inputs to the Bottega specs ([`../../spec/cli.md`](../../spec/cli.md), [`../../spec/app.md`](../../spec/app.md)): read them and cite them, never edit them.
 
-## Where they came from
+| Here | What it is | Committed |
+| --- | --- | --- |
+| `SPEC.md` | The jj Lanes spec. Part 1 (§1 to §9) is the model and `ojj`; Part 2 (§10 to §21) is the Orca client. | yes |
+| `docs/design/` | Design notes. | yes |
+| `skills/` | The `jj-lanes` and `agent-states` skills as they were. Not installed from here. | yes |
+| `docs/jj-experiment.md` | The running log: decisions, open questions and the numbered Cautions. | no, local only |
+| `docs/evidence/` | Write-ups, scripts and screenshots behind the log's entries. | no, local only |
 
-Copied on 2026-12-03 from `/Users/afv/git/orca-jj/.jj-lanes` (the hidden jj worktree of the `orca-jj` repository), byte for byte, with the same relative paths:
+The log and the evidence stay on disk for the person and the agents working here, and are never committed (`apps/bottega/.gitignore`). The specs cite the log as `Cautions n`; that resolves only where the log is present.
 
-| Here | What it is |
-| --- | --- |
-| `SPEC.md` | The jj Lanes spec. Part 1 (§1 to §9) is the model and `ojj`; Part 2 (§10 to §21) is the Orca client. |
-| `AGENTS.md` | orca-jj's development rules. They applied to that repository and are not rules for this one. |
-| `docs/jj-experiment.md` | The running log: ideas, decisions, open questions and the numbered Cautions. **Local only.** |
-| `docs/design/` | Design notes. |
-| `docs/evidence/` | Evidence behind the log's entries: write-ups, scripts and screenshots. **Local only.** |
-| `skills/` | The `jj-lanes` and `agent-states` skills as they were. They are not installed from here. |
+## Source
 
-## Local only: the log and the evidence
+Copied unchanged on 2026-12-03 from `/Users/afv/git/orca-jj/.jj-lanes`, at jj change `puozsxym` (the working copy on megamerge `qzkuolqz`; the `docs` lane at `zwpmnmyz`). A checkout without the local-only files takes them from there.
 
-`docs/jj-experiment.md` and `docs/evidence/` are on disk in this working copy and are never committed (the person, 2026-12-03: "I don't want to actually commit to like main ... That's just for me, and for us"). `apps/bottega/.gitignore` excludes them. A checkout that lacks them takes them from the source above. The specs still cite the log as `Cautions n`; those citations resolve only where the log is present.
-
-## The jj change they were copied at
-
-```
-$ jj --ignore-working-copy log -r @ --no-graph
-puozsxym faracea2000@gmail.com 2026-12-03 11:34:59 9acd35ce
-(empty) (no description set)
-```
-
-- `@` is the working copy on top of the megamerge (`qzkuolqz`, commit `b6fce97b`).
-- The `docs` lane, which carries everything under `docs/`, was at `zwpmnmyz` (commit `b12f5820`): "Log: Bottega, a client of our own written from scratch in the Franklin monorepo".
-- The files were copied from disk, so they include any edit that was uncommitted in that shared working copy at the time. jj's last snapshot showed none.
+orca-jj's own `AGENTS.md` was not kept: it held the rules for developing the Orca plugin, and none of them apply here.
 
 ## Rules
 
-- Do not edit, reformat or renumber anything here. The log's Cautions are cited by number (`Cautions 65`) and the spec by section (`§9.11`); a formatter renumbers and rewraps them.
-- Prettier skips every Markdown file under `apps/bottega` (`.prettierignore` at the repository root), and ESLint skips this folder (`eslint.config.mjs`), for that reason. Keep it that way; do not make the copy pass by rewriting it.
-- The scripts under `docs/evidence/` are records. They assume the orca-jj repository and are not run from here.
-- To take a newer copy, replace the whole folder from the source and update the change above. Do not merge by hand.
+- Do not edit, reformat or renumber anything here: the log is cited by Caution number and the spec by section.
+- To take a newer copy, replace the files from the source and update the change above.
