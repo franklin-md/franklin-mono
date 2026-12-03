@@ -45,6 +45,12 @@ Stated on 2026-12-02, before Bottega had a name, and still standing: "I want ide
 
 _Design: not written. It follows the sift of §1 to §9 and the log, and the discussion with the person._
 
+### Said by the person (2026-12-03)
+
+- **The setup verb is an outstanding to-do.** "we have as a sort of an outstanding to-do is the setup verb. Slash the init verb for bot." Its inputs: orca-jj SPEC §3.1 (the hidden worktree, and point 5: `ojj init` prepares nothing for the project's tools), §9.13 (`init` as a setup wizard), Cautions 18 and 27.
+- **Where the worktree lives is open, for later.** "One part of me thinks that the sort of linked work tree should not be within the same folder structure but should be somewhere else, a special folder somewhere, but maybe that's not required. But that's a decision we can make later."
+- **Root tools walking into `.jj-lanes/` is accepted for now.** "on the root tools, walk into JJ lanes, it's fine for now". Found on 2026-12-03 in this repository: run from the main checkout, Prettier checks every file under `.jj-lanes/` and ESLint does not ignore it; `tsc -b` and Vitest do not walk in.
+
 ### Open questions
 
 1. **Keep, drop, decide.** For each of orca-jj SPEC §1 to §9 and each Caution that touches the model: what `bot` keeps, what it drops, and what is still to decide. This is the sift itself.
