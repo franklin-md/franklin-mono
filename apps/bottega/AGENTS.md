@@ -1,6 +1,6 @@
 # Bottega: rules for agents
 
-These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`README.md`](README.md) and [`SPEC.md`](SPEC.md) before working here.
+These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`README.md`](README.md), [`SPEC.md`](SPEC.md) and the spec you are working on (`spec/cli.md` or `spec/app.md`) before working here.
 
 ## Version control
 
@@ -18,7 +18,7 @@ These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`
 
 ## The spec
 
-- `SPEC.md` is the Bottega spec. A decision the person states goes into it with their words, quoted, and the date. Do not paraphrase a decision into something they did not say.
+- The spec is three files: `SPEC.md` for decisions that cover the whole project, `spec/cli.md` for `bot` (the model and its command line), and `spec/app.md` for the app. A decision the person states goes into the file it governs with their words, quoted, and the date. Do not paraphrase a decision into something they did not say.
 - Mark what is proposed and not decided as proposed. Do not write design for a pass before the person has discussed it.
 - When a question in "Open questions" is settled, move it to that pass's decisions with the person's words. When a new one comes up, add it.
 - Cite the old material by section or number (`orca-jj SPEC §7.3`, `Cautions 65`) instead of copying it.

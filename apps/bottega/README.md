@@ -10,7 +10,9 @@ Nothing is built yet. Bottega is built in passes (the CLI, agent management, ter
 
 | Path | What |
 | --- | --- |
-| [`SPEC.md`](SPEC.md) | The Bottega spec: the decisions so far and, per pass, the open questions. The design is added as each pass is discussed. |
+| [`SPEC.md`](SPEC.md) | What covers the whole project: the decisions so far, in the person's words, and what is open across passes. |
+| [`spec/cli.md`](spec/cli.md) | The `bot` CLI spec: the model and its command line. |
+| [`spec/app.md`](spec/app.md) | The app spec: agent management, terminal emulation, the app and extensions. |
 | [`AGENTS.md`](AGENTS.md) | Rules for agents working in this folder. |
 | [`docs/orca-jj/`](docs/orca-jj/README.md) | A frozen copy of the jj Lanes spec, log, evidence and skills from `orca-jj`. Inputs to read, never to edit. |
 

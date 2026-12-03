@@ -1,0 +1,79 @@
+# bot — CLI spec
+
+The spec of `bot`, Bottega's command line: the model of jj Lanes and every command that reads or writes it. This is pass 1 of Bottega. The decisions that cover the whole project are in [`../SPEC.md`](../SPEC.md); the app that shows and drives `bot` is specified in [`app.md`](app.md).
+
+**Status: in discussion.** This file records what the person has decided and what is open. The design is written as the discussion settles it, not before.
+
+The input is orca-jj SPEC Part 1 (§1 to §9) and the log's "Version control" and "Agent orchestration" strands, in the frozen copy [`../docs/orca-jj/`](../docs/orca-jj/README.md). They are cited as `orca-jj SPEC §n` and `Cautions n`. Quoted text is the person's own words; a reading in square brackets is the agent's.
+
+## Said by the person (2026-12-03)
+
+- **The setup verb is an outstanding to-do.** "we have as a sort of an outstanding to-do is the setup verb. Slash the init verb for bot." Its inputs: orca-jj SPEC §3.1 (the hidden worktree, and point 5: `ojj init` prepares nothing for the project's tools), §9.13 (`init` as a setup wizard), Cautions 18 and 27.
+- **Where the worktree lives is open, for later.** "One part of me thinks that the sort of linked work tree should not be within the same folder structure but should be somewhere else, a special folder somewhere, but maybe that's not required. But that's a decision we can make later."
+- **Root tools walking into `.jj-lanes/` is accepted for now.** "on the root tools, walk into JJ lanes, it's fine for now". Found on 2026-12-03 in this repository: run from the main checkout, Prettier checks every file under `.jj-lanes/` and ESLint does not ignore it; `tsc -b` and Vitest do not walk in.
+
+## The command surface (the person, 2026-12-03, after reading Part 1)
+
+Dictated, so some words are the transcriber's; a reading in square brackets is the agent's. These are directions, not yet a settled command list.
+
+- **It needs better organisation.** "there's a review system, there's an attribution system, there's a branch system, person view, landsync and close. The settling a new branch, and then agents. and setting up structure in their hooks. I feel like some of this stuff needs to be better organized."
+- **Review is the model to follow.** "the review system I like because it's sort of like, you can almost imagine it as a kind of extension that you have bought to review and then a series of subterms that make a lot of sense."
+- **The noun comes first.** "OJJ branch clothes [close] would make more sense than close branch, and same thing with agent. Should be agent close."
+- **Branch verbs move under `branch`.** "I'm not a fan of depend. Remove re [rename], also definitely not depend or rename, or maybe land close, and sync. Like I, well, sync is fine, but land should be, should be branch land." And: "plausibly, also like branch hide and branch unhide."
+- **`sync` stays at the top level.** "sync is fine".
+- **`agents seen` is fine as it is.** "Agent Scene [seen] is fine".
+- **Hooks and skills are not top-level features.** "I'm not entirely sold about the skills and hooks being some top level feature. I feel like they should probably be a kind of part of setup, or in, or rather in it [init], I think." And: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall. The point is, I never really want those as like as visible to the agent to really see those, etc. Oh, may maybe you do."
+- **Unsure about `switch`.** "I don't quite know how our switch mechanism works, I have to look into that." And: "I'm not certain about what branch, like, should be branch switch".
+- **Unsure about intents, leaning to remove.** "I feel Like might get rid of the intense [intent] system as it's slightly overcomplicates things."
+
+## The command groups (agreed by the person, 2026-12-03)
+
+Proposed by the agent from the directions above; the person: "I think this is correct. The only one that I think needs maybe a bit of discussion is depend".
+
+| Group | Commands | Change from `ojj` |
+| --- | --- | --- |
+| Workspace | `bot`, `bot graph`, `bot sync`, `bot init` | `init` takes in hooks and skills |
+| Branch | `bot branch new`, `close`, `land`, `depend`, `rename`, `hide`, `unhide`, `diff` | all but `new` were top-level |
+| Agent | `bot agent new`, `close`, `wait`, `seen`, `switch` | `agent` and `agents` become one noun; `switch` moves here because it changes which lane a session is on and moves no files |
+| Review | `bot review …` | unchanged |
+| Attribution | `bot hunks`, `bot commit`, `bot absorb` | unchanged, top-level |
+
+- **`init` has two parts, chosen by flag.** "when we get to what bot init does, part of it is to do with the work tree, and part of it is to do with setting up the agent. And I would say we should do something like bot init — all, which is the default — agents, which is hooks and skills, and then — work tree or something like that. Or maybe workspace." So: `bot init` (all, the default), `bot init --agents` (hooks and skills), and `bot init --worktree` or `--workspace` (name not chosen).
+- **Intents stay for now, to be replaced by notes.** "Maybe the better approach is to use some kind of note system instead of an intense [intent]. So maybe leave intents in and say that it will, it should be phased out for notes soon as a to do." What a note is has not been discussed.
+- **`depend` takes one branch and names its parents, its children, or both.** First: "You should be able to do like branch, bot branch, depend, and then it should be A depends on B, i.e., A is a parent of B, and that should be so parent branch, child branch." Then, settling the direction: "you do depend and then it's a node, and then you can either do — Children and then a list of children, and then — Parents and then a list of parents, and those are both optional, but you have to have at least one." Then, replacing that with add and remove: "it's bot branch depend, and then either add or remove, and in both cases, you've then put the branch and then a set of parents and children. It does a, it adds the sets in the add case and it subtracts the sets in the remove case, and if they weren't didn't exist in at the start when you remove them, I think it should say that you, it should error and say you, these don't exist, and there should be an optional force as well."
+  - So: `bot branch depend add <branch> [--parents <branch>…] [--children <branch>…]` and `bot branch depend remove <branch> [--parents <branch>…] [--children <branch>…] [--force]`, with at least one of the two lists.
+  - Why not replace: "you don't want to accident like if you basically need to add a new parent, you don't want to accidentally Drop old parents."
+  - The command says what it did: "the CLI should communicate exactly that behavior."
+  - What must be refused: "the contract should reject anything that would somehow break attribution, i.e., there would now be contestation on a line that it cannot be resolved through the dependency tree."
+  - What it is for: "If I'm orchestrating something new, I will presumably want to add like here is like the start task, and here then the follow up task, etc. We got to just think of the most ergonomic way of doing this, of specifying the DAG".
+  - Agreed on 2026-12-03 ("Yep, I'm happy with that"), as the agent proposed them:
+    - `--force` only skips the error for a dependency that was not there. It never allows a change that would conflict (orca-jj SPEC §4.5.1).
+    - Adding a dependency that is already there is an error too, naming it, with nothing changed.
+    - Removing a branch's last parent puts it on trunk, and a dependency that would make a cycle is refused, as in `ojj`.
+- **`bot branch new` takes `--parents` and `--children`, and is `new` then `depend add`.** "I think you can do branch new parents but also children as well. So it's just like a short, it basically should correspond to doing branch new followed, and it should literally almost be implemented as branch new the branch and then branch depend add". So `bot branch new <branch> [--parents <branch>…] [--children <branch>…]`, in place of `ojj branch new --on`.
+- **`init`'s second flag is `--workspace`.** "Dash workspaces [`--workspace`] for the init-second flag."
+
+## To do, named by the person (2026-12-03)
+
+- **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
+- **Notes in place of intents** (above).
+- **What `bot init` does in full** (above, and "Said by the person").
+
+## Open questions
+
+0. **Left open in the command list:**
+   - the name of the settling step, `ojj setup done`, which collides with setup meaning `init`;
+   - whether the hook handler, which the harness calls on every tool call, is left out of help so agents do not see it.
+1. **Keep, drop, decide.** For each of orca-jj SPEC §1 to §9 and each Caution that touches the model: what `bot` keeps, what it drops, and what is still to decide. This is the sift itself.
+2. **What "the same format" covers.** The files under `.jj/orca-jj/`, the lock, the `[orca-jj] base` and megamerge commit markers, the `.jj-lanes/` worktree, environment variables such as `JJ_LANES_BRANCH`, and the hooks' records. Which of these are format, and so fixed, and which are free to rename.
+3. **`bot` and `ojj` in one workspace.** Both will run against the same files, with the Orca plugin still open. Do they share the lock as it is? What is the exit test for this pass: this repository, or orca-jj, worked on with `bot` alone?
+4. **Tests as the definition of done.** Proposed: carry the old tests over, not the old code, since they hold the edge cases the Cautions found. Not confirmed.
+5. **Dependencies.** `bot` and its hooks run in any repository, on every tool call. Proposed: the model and CLI import nothing from Franklin, or `@franklin/lib` at most. Not confirmed.
+6. **Build and install.** `ojj` has no build step; this repository builds with `tsc -b`. How `bot` gets onto PATH, and how a change to `bot` is tried without breaking the agents that are using it.
+7. **Where the code sits in `apps/bottega`.** The model and CLI must not import from the app's UI, so they can move to `packages/` later. The folder and package layout are open.
+8. **The dispatch seam.** `bot agent` has to start an agent. Proposed: this pass defines the interface and pass 2 implements it. What `bot agent` does in the meantime (through Orca, as `ojj agent` does today, or nothing) is open.
+9. **Hooks, skills and the preamble.** Whether the harness hooks belong to this pass (proposed: yes, they are how the registry learns of sessions); who owns the installed hooks and skills while both tools exist; and whether the skill and preamble, which name `ojj`, are rewritten now.
+10. **One code path per verb.** The verb audit is open in the old spec (orca-jj SPEC §9.10): commit, depend, new branch, agent and sync differ between `ojj` and the panel, and GitHub is split between `ojj land` and the panel's Sync and Merge. Proposed: settle each verb once here.
+11. **The "decided or proposed, not built" list** (orca-jj SPEC §9, fifteen items, among them propagation by copies, a stacked-PR flow for graphs, review's two scopes, several agents on one lane and `ojj init` as a setup wizard). Which of them enter this pass, and which wait.
+12. **Unowned lines.** Most uncommitted lines are unowned because agents edit through the shell (Cautions 67). Whether the rewrite changes how attribution is recorded, within the same format.
+13. **The log's own open questions on the model**: hunk ids in commit, a jj workspace per agent for builds, and intents in the base commit's description.
