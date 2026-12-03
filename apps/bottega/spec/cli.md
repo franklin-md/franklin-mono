@@ -196,6 +196,52 @@ Proposed by the agent in reply, not decided:
 - The rule over-contests in two of the eight cases (two deletions side by side; a partial undo). That is the safe side: a contested block waits, a wrongly attributed one goes unnoticed.
 - How a contested block gets out is the next question. With only the final diff, one branch takes it whole or it is rewritten. Stored steps would allow more: commit the earlier author's version first, then the later change on a branch that depends on it.
 
+Seventh round, the same day (dictated): what a "change block" is, the neighbouring-lines conflict, and what others do.
+
+- **Is a change block a hunk?** "by change block, do you just literally mean a ... hunk?" Answered: yes, with one difference. Its borders come from the steps, so two changes side by side that two steps made are two hunks where git's diff shows one. From here on this spec says hunk.
+- **The rule is not settled.** "I still don't know yet what our rule is."
+- **The neighbouring-lines conflict is a false positive, and a dependency is an acceptable way out.** "This slight annoying case where conflicts are actually a bit of a false positive. That just seemed like a false positive, and it's okay to try to resolve that through a dependency. Like it doesn't really matter because the dependency is just saying what the merge order has to be".
+- **Asked, whether that adds a commit:** "I actually think it would introduce like a commit per se, would it? A conflict commit? Conflict resolution."
+- **Asked, what others do:** "Can you just maybe do some research online into this design? Does anyone else do something like this for the carryover technique".
+
+Tested (2026-12-03, jj 0.47.1, scratch repositories), on whether a dependency adds a commit:
+
+- The dependency is set before the second lane commits: no conflict, and no commit beyond the two lanes' own.
+- Both lanes commit while independent, and the second is then made to depend on the first: the second lane's commit is rebased and comes out conflicted. jj keeps the conflict inside that commit, and resolving it rewrites that commit; no commit of its own is needed, but someone has to resolve it.
+- Both stay independent: their merge is conflicted, so a resolution would have to live in the megamerge and be made again when the second lane lands.
+
+What others do (read 2026-12-03):
+
+- **Zed, the editor's record of agent edits** (`crates/action_log/src/action_log.rs` in zed-industries/zed). Two authors, agent and user. It keeps a base text and the agent's edits as row ranges, old against new. A user edit that does not overlap an agent edit is folded into the base; one that overlaps joins the agent's edit. Edits are never divided. A comment in the source: "Not sure how to disentangle edits made by the user from edits made by the AI at this point."
+- **git-ai** (usegitai.com/docs/cli/how-git-ai-works; `specs/git_ai_standard_v3.0.0.md` in git-ai-project/git-ai). Hooks before and after agent tool calls take a checkpoint after each Edit, Write or Bash call. Checkpoints "are diffs between the current state and the previous checkpoint, each marked AI- or human-authored", kept until commit. Where sessions changed the same lines, the last one wins. Only lines present in the commit are attributed; deleted lines are counted. It reports who wrote what; it does not decide which branch a change goes to.
+- **GitButler** (blog.gitbutler.com/parallel-claude-code; docs.gitbutler.com). A hook before a file is edited "gives us a session id", another runs when the edit is done and another when the chat ends. It makes "a new branch for every session we see" and "one commit per chat round". The unit is the hunk, assigned to a branch by hunk id. The post does not say what happens when two sessions change the same lines. An issue in its tracker (2513) argues that one hunk divided between branches always conflicts when the branches' trees are written.
+- **Darcs** (darcs.net/Using/Model, darcs.net/Internals/Commuting). A hunk patch depends on another "if it overlaps or is adjacent to it". Neighbouring hunks are a dependency by design there, not an error.
+- **Mercurial's linelog**, behind `hg absorb` (`mercurial/help/internals/linelog.txt`). One structure holding every revision of a file's lines, each with the revision that introduced it; it needs a linear history. The lock gives the steps exactly that.
+- **Pijul** (pijul.org/manual/theory). Each line has an identity from the change that introduced it; a deleted line stays as a marked line; a change depends on the changes whose lines it touches.
+
+- **jj's own `absorb`** (tested 2026-12-03, jj 0.47.1). With two earlier commits each changing one of two neighbouring lines: a working-copy change that deletes both lines is divided, one deletion into each commit (and the two commits then conflict, the neighbouring-lines rule again). A change that replaces both lines is left where it is; the help text: "If the destination revision cannot be determined unambiguously, the change will be left in the source revision." So in jj a delete is divided by line and a replace is not.
+
+A panel was asked the same question (2026-12-03, skill `consult-experts`; each answered alone, from one neutral brief):
+
+| Adviser | Answer |
+| --- | --- |
+| Codex (codex-cli 0.172.0, 47 web searches) | Record each edit as a splice with its author; divide runs at an edit's borders so untouched lines keep their author; keep a replace's deletion and insertion linked and divide it only where observed edits show the border; keep the step log; tell "both wrote it" apart from "cannot tell which"; try the real jj merge before every commit. |
+| DeepSeek Flash (`deepseek/deepseek-v4.1-flash` through OpenRouter, from memory, no sources) | Separate delete and insert operations against the megamerge, each with one author, plus a list of the authors whose uncommitted text it replaced; blocked when built on another's uncommitted work; keep a journal of steps. |
+| Gemini Neon (`google/gemini-4-neon` through OpenRouter, given a compact brief of four options) | Hunks that join and are never divided, now, because it fails toward blocking and is already tested; store every step from the start, unused; measure how often it blocks before building more. |
+
+- All three: store the steps. All three: never divide a replace by guessing. None counts neighbours as shared authorship.
+- They differ on one thing: whether the untouched lines of a large added hunk keep their one author now (Codex, DeepSeek) or the whole hunk is shared until the stored steps show the need (Neon).
+- Claude Opus, the optional fourth, was not asked. The hosting provider behind OpenRouter was not verified.
+
+Ideas from the reading and the panel, not decided:
+
+- Store every step from the first day: author, file, text before, text after. About as cheap as the status scan.
+- Keep "who wrote it" apart from "what it was built on". A hunk has its writer; it is blocked because it was built on another branch's uncommitted text. That reads as a dependency, as the neighbouring-lines case does.
+- Deletes and pure additions can be divided by line; a replace cannot.
+- Treat neighbours as a dependency by design, as Darcs does: commit answers "needs branch X first".
+- Try the real jj merge before every commit, in place of predicting conflicts by rule.
+- With stored steps, commit in order: the earlier author's version first, then the later change on a branch that depends on it.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
