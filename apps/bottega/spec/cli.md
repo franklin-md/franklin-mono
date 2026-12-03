@@ -494,6 +494,28 @@ Agent's proposals on the three worries (not decided):
 - **File operations, kept coarse.** Patches on different paths always swap. On one path, only two text hunks in a file that exists throughout swap by the hunk rule. Anything else on the same path (create, delete, a binary file, a mode change) is never automatic and goes to the agent. A rename is a delete and a create, as it is in git and jj trees. Cost: a rename of a file another branch is editing asks the agent.
 - **Not getting stuck.** Nothing is visible until the publish, so an abort is always possible and costs nothing. The lease is the only thing held for long, and it holds back other commits and syncs, never edits. It lapses on inactivity, not on duration. Every answer given is kept by content, so a commit that is taken over or started again continues where it stopped and never asks the same question twice. The agent that called commit or sync answers every question itself, so no agent waits on another. A sync need not stop edits while agents restate patches: edits made meanwhile are carried across in the short publish, and only an edit on a line the incoming change touched needs one more round.
 
+The person's answers to those proposals (2026-12-03, dictated):
+
+- **Formatting is attributed by last touched.** "we have two options. One is that format is query based and does not actually amend the file and asks agent to fix its own issues, or you do as you said, a different auto attribution model based on last touched. I think that's fine." "the idea that you would attribute the format to the last touched line to me makes a lot of sense."
+- **Formatting matters at the pull request.** "It doesn't actually matter too much if you're missing ... formatting issues on your branch. Just matters if when you do your PR you've got formatting issues."
+- **File operations, accepted.** "your file operations are delete and create file patches that are unrelated and can be swapped automatically. Line patches that are ... on different files can be swapped automatically within the same file, they can be commuted if they don't conflict, and if they do conflict, it goes to the agent."
+- **The rule for a conflict between two line patches is still to settle.** "I don't quite know our rule yet for conflict. We have to kind of iron that out."
+- **Not getting stuck, agreed.** "Nothing is visible until the publish. Agreed with the sort of atomicity, and agree with the least, but we got to kind of be smart about this." "Inactivity is good."
+- **When C′ is not reached, the difference is one more patch, pushed again.** "you've now got a mega patch, effectively mega patch from C prime prime to C prime, and now you've got to repeat the process again, which may land that patch somewhere else. You basically keep on reducing the patch that you have to apply until it basically gets applied perfectly. Maybe that's the trick."
+- **It is not committed until then, and the next pass is in the REPL.** "I think it says like you're at C prime, you need to do another pass. That pass is still done within the REPL. We've got to get the right verbs in the REPL to say yes, let's push again."
+
+Tested (2026-12-03, jj 0.47.1): pushing the difference again.
+
+- A branch, a child with two commits on one line and a grandchild with a third. The agent's last answer was wrong and it had also damaged an unrelated line in the branch's own commit. The first pass ended at C″. The difference from C″ to C′ was made a patch on the megamerge and given to `jj absorb`, which moves each hunk into the commit that last changed those lines. The wrong answer was corrected in the grandchild's commit, the damaged line in the branch's own commit, and the megamerge equalled C′ after that one pass.
+- Codex's case (a child changes a line 0 to 1 to 2, the patch asks 2 to 1): the first pass ended on a wrong text; the difference was absorbed and the megamerge equalled C′.
+
+Agent's proposals from this (not decided):
+
+- The leftover patch goes, by default, to the commit that last changed its lines; there it applies without a conflict, so one more pass is exact. Pushed back onto the committing branch's head it would only raise the same conflicts again.
+- `jj absorb` already does that routing and leaves alone any hunk with no single such commit. Those are the ones the agent must place in the REPL. The agent may also go back and change an earlier answer in place of pushing again.
+- The conflict rule for two line patches in one file, proposed: they conflict when their line ranges overlap or touch with no unchanged line between them, otherwise they swap with their line numbers shifted. This is the rule jj applies when it merges, so the log and the graph never disagree. Darcs is more lenient on one case, two replacements side by side; that can be allowed later.
+- No panel was asked on pushing again: three of the four advisers had already recommended that the tool place the leftover at the head holding the line, and the test above shows it working.
+
 Put aside or deferred by the person: patches with no branch; the on-disk format; throughput; how skills and hooks are updated; notes in place of intents; what `bot init` does in full. Still to settle later: undoing an abandoned commit, and the commit lock when its holder dies.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
@@ -529,6 +551,7 @@ Open, for this discussion:
 - **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
 - **Notes in place of intents** (above).
 - **What `bot init` does in full** (above, and "Said by the person").
+- **Pre-commit hooks, for the roadmap.** "Make a note that if you had some kind of pre-commit hooks, then our whole system may be a little awkward. You've got to think about that as like a to-do for the roadmap. That can come later. We're making this just for myself for now."
 
 ## Open questions
 
