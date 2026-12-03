@@ -66,6 +66,20 @@ To be discussed before the on-disk format. Nothing here is designed yet: these a
 - **The hard case: a change for A on a line B later changed.** "everything is committed, so there's nothing in the workspace. A then makes a change to a line that B later changes. You can't just save the diff on top of A because B had transformed it, and so if you just were to save the line as is as a diff, then you're including stuff that happened in B." And: "A change may be associated with B, it may be associated with A; if it's associated with A, it's more complicated if B had touched that line."
 - **Asked for:** the old solution explained, and the scenarios in the person's Obsidian note (`Biosphere/Seed/Version Control Scenarios.md`) checked against it. "maybe this will help me understand what our current solution is because I haven't, haven't quite got that yet, an intuition or explanation for it".
 
+Second round, the same day, after reading the old solution (dictated):
+
+- **What is attributed: uncommitted hunks in the workspace.** "one is what are we attributing? And at present, the best answer is uncommitted hunks in workspace. And we haven't quite said how those are derived, but like intuitively, it is the changes that are made in the workspace, which is a mega merge of all the other branches that has not yet been committed."
+- **Attribution is always to a branch; the agent is how it gets there.** "the idea that an attribution is to an agent, not a branch, like that does not matter. It's always to a branch, but the point is that because agents are associated with branch, that is how the attribution propagates back to a branch".
+- **The person's own edits need a current branch.** "should a user do some editing of a file that actually, you need to have a get butler [GitButler] style set where you're actually, what branch you're currently working on to push it back."
+- **Being attributed to one branch is necessary to commit, not sufficient.** "you can commit stuff if attribution is only attributed to XYZ ... I think it's just like to one. That seems like a necessary, but not enough."
+- **Attribution must survive hunks changing.** "hunks change and we want attribution to still work, to still be preserved after composition ... You've got to answer the carry over of attribution question."
+- **Leaning to split a hunk by who touched which lines.** One agent changes line one, then another changes lines one and two: "You kind of almost want the second hunk to be split into 2 where the first one is attributed to 2 and the second one is only attributed to one? Potentially." (`ojj` does not split here: a change that overlaps an existing region becomes one region covering both, owned by both, so the whole of it is contested.)
+- **A hunk attributed to several branches is blocked from commit.** "if a hunk is attributed to multiple, what does this block committing? Answer I think should be, if I'm not mistaken, yes." How it is unblocked comes later: "we need to think about dependencies, we need to think about order, and then the like this plan to commit. We've got to think about like the concurrency, and we've got to see how that relates to Jujitsu."
+- **Two separate problems.** On the notes' "dissect" and "articulate": "That's kind of two points actually. The multiple, one is multiple attribution, and then the other is like overlapping hunks."
+- **Append-only is not a requirement.** "this append-only idea was like an old idea that is more in the design space of how you may implement some of these."
+- **A way to see the graph** ("a bit philosophical and it just may not be correct"): "I really wanted to interpret a repository as version control as a sequence of code evolution, where each step transforms the code in a consistent way, i.e., it still passes static analysis, whatever. And each branch in PR is supposed to represent one logical change." And: "the dependencies or the transitions represent a change, and the nodes represent a particular state of the code".
+- **Not sure of their own notes, or of jj.** "There are parts of my notes that I'm not quite sure are correct, and we need to think about. I think the first thing is I don't really know how jujitsu [Jujutsu] works, and so maybe the idea of propagation is already addressed."
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
@@ -75,7 +89,7 @@ The person's own notes on this are in their Obsidian vault and are inputs alongs
 Where those notes and `ojj` disagree, neither is decided for `bot` yet:
 
 - The notes: "No commit ever contains a conflict", with a conflicted node held on its old head and nothing propagating past it. `ojj` refuses a conflict in the branch being committed to but can leave a branch above conflicted (Cautions 19).
-- The notes: append-only, merging at the tip, never rebasing. `ojj` rebases the branches above on every commit.
+- The notes: append-only, merging at the tip, never rebasing. `ojj` rebases the branches above on every commit. The person has since said append-only is not a requirement (above).
 - The notes: a hunk no single branch can own is dissected, and a contested contribution must be articulated. `ojj` moves a contested hunk whole.
 - The notes ask whether both contested cases are one problem, "an edit observed against the workspace's version of a line has to be expressed against the branch's own version", with three outcomes: disjoint, dependent, entangled. `ojj` commits the first and refuses the other two without telling them apart.
 
@@ -84,12 +98,15 @@ What `ojj` does today, for reference (orca-jj SPEC §4.5, §6.2, §9.1; Cautions
 Open, for this discussion:
 
 1. **What a line is.** Today there is no lasting identity: only uncommitted regions against the megamerge. Is that enough, or does a branch need to "care about" committed lines too?
-2. **Whether attribution is to a branch or to an agent.** The person speaks of lines "attributed to multiple branches". `ojj` attributes to an agent and derives the branch from where the agent is now, so an agent's uncommitted lines follow it when it switches.
+2. **Settled: attribution is to a branch, through the agent** (above). Left open by it: what happens to an agent's uncommitted hunks when the agent switches branch (in `ojj` they follow the agent), and how the person sets the branch their own edits go to.
 3. **The hard case: refuse, or split.** Keep the refusal, build propagation by copies, or something simpler. And who does the split: the agent that hit it, another agent, or the person.
 4. **A commit that applies but breaks a branch above** (Cautions 19): refuse it, or commit and mark the branch above as needing work.
 5. **A hunk two branches both changed while uncommitted.** Today it is contested and goes whole to one branch. The Obsidian note asks for the CLI to make each side say what its contribution is.
 6. **Textual neighbours.** jj conflicts on adjacent lines, so two unrelated branches are forced into a dependency or an edit is moved (Cautions 69). Accept, or work around.
 7. **What each answer means for the on-disk format,** the lock and the megamerge.
+8. **How finely a changed hunk is split.** Per line touched, as the person leans, or one region per overlapping change, as `ojj` has it.
+9. **What else must hold before a hunk can be committed,** beyond being attributed to one branch.
+10. **Nothing checks a branch on its own.** A hunk committed to the wrong branch is not noticed while the workspace builds (the person's worry in their notes; Cautions 39).
 
 ## To do, named by the person (2026-12-03)
 
