@@ -1,5 +1,5 @@
 ARCHITECTURE.md
 README.md
 docs/**
-apps/bottega/docs/orca-jj/**
+apps/bottega/**/*.md
 **/dist

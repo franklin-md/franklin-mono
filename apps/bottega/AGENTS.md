@@ -12,7 +12,8 @@ These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`
 ## The frozen copy
 
 - `docs/orca-jj/` is a frozen copy of the jj Lanes spec, log, evidence and skills from the `orca-jj` repository. Read it and cite it. Never edit, reformat or renumber it: the log's Cautions are cited by number and the spec by section.
-- It is excluded from Prettier and ESLint at the repository root. Keep the checks passing by keeping it excluded, not by rewriting it.
+- Prettier skips every Markdown file under `apps/bottega`, and ESLint skips the frozen copy. Keep the checks passing that way, not by rewriting the copy.
+- The log (`docs/orca-jj/docs/jj-experiment.md`), the evidence (`docs/orca-jj/docs/evidence/`) and any temporary reading guide are local only: `.gitignore` here excludes them. Never commit them.
 - `docs/orca-jj/AGENTS.md` and `docs/orca-jj/skills/` are records of orca-jj's rules and skills. They are not rules for this folder, and the skills are not installed from there.
 - Never write in `/Users/afv/git/orca-jj`.
 
