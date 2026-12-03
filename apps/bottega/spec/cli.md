@@ -80,6 +80,23 @@ Second round, the same day, after reading the old solution (dictated):
 - **A way to see the graph** ("a bit philosophical and it just may not be correct"): "I really wanted to interpret a repository as version control as a sequence of code evolution, where each step transforms the code in a consistent way, i.e., it still passes static analysis, whatever. And each branch in PR is supposed to represent one logical change." And: "the dependencies or the transitions represent a change, and the nodes represent a particular state of the code".
 - **Not sure of their own notes, or of jj.** "There are parts of my notes that I'm not quite sure are correct, and we need to think about. I think the first thing is I don't really know how jujitsu [Jujutsu] works, and so maybe the idea of propagation is already addressed."
 
+Third round, the same day (dictated): attribution is a record, and whether a change can be committed is a separate question.
+
+- **Attribution and committability are two things.** "I think you almost have to separate the notion of attributing chunks [hunks] from the idea of is this committable? Let's say that an Agent A touches that line and it touches that hunk, you still want to record the idea that A had made this change to the workspace. And then you need to use that information and the whole graph information to know if it can actually claim that work in the end, which is when it goes to commit."
+- **The definition of attribution.** "the simplest definition of attribution is basically an assignment of hunks To the agents and therefore the branches that had made those changes. Any agent in the branch is free to make changes. Okay? The idea of conflicts can come later."
+- **Attribution is never a conflict.** "attribution should not, by default, create, in my opinion, create a conflict. It is not itself a conflict because whatever if you can perfectly attribute a change, a delta in the hunks to a branch or agent, and that attribution is correct. And there's no, you're not contesting who owns it because the contribution is just I had made this change, that is what has happened, I record it."
+- **Contestation happens at commit.** "It's really contestation happens at the commit phase when you have to say this change that was made needs to now get saved, not in the workspace, but needs to kind of be projected back to a particular branch. And then we have our case analysis of conflicts".
+- **The workspace's hunks change one step at a time, and each step has one author.** "Ideally, what you have is that all edits, like the set of hunks in the workspace, transitions step by step, and we would hope this happens in a threat-safe [thread-safe] manner or like one step at a time serially, and then on each of these steps, you it is possible to know which agent had made the change. Okay? Strictly which agent had made the change and then strictly what the changes were".
+- **A change nobody is recorded as making is unowned.** "when a change is basically detected in the repo ... And you realize that it's not associated With any, it's not attributed to anything. It becomes unowned."
+- **The carry-over rule is still missing.** "as you're editing this, the hunks change. So that's a real mind scratch, and you need to have a rule for how attribution goes across those hunk changes." And: "We still haven't got the carryover principle, but I hope that my step by step transformation of the set of hunks is a good direction."
+- **Defer the complication.** "We're again trying to defer as much as possible, like the complication."
+
+Proposed by the agent in reply, not decided:
+
+- Keep the steps themselves as the record: an ordered list of changes to the workspace, each with its author and exactly what it changed. Who a current hunk is attributed to is then derived from the steps that wrote its lines, in order, so no rule has to carry attribution from one hunk to the next. A line one agent wrote and another then changed reads as two steps, in that order. This is the "micro commits" idea the person parked in their Logit note.
+- "Contested" stops being a state of the record. It becomes a result of asking, at commit, whether one branch's steps on some lines can be expressed against that branch's head.
+- The order of steps on a line is information for that question: a later step was built on the earlier one.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
