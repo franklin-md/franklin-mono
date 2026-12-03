@@ -2,4 +2,4 @@
 # (the person, 2026-12-03: "the whole orcajj subdirectory has to just become
 # invisible from Git, but it can stay locally").
 docs/orca-jj/
-docs/cli-pass-reading.md
+docs/*-reading.md

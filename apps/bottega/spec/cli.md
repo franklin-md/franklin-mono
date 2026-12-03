@@ -53,6 +53,31 @@ Proposed by the agent from the directions above; the person: "I think this is co
 - **`bot branch new` takes `--parents` and `--children`, and is `new` then `depend add`.** "I think you can do branch new parents but also children as well. So it's just like a short, it basically should correspond to doing branch new followed, and it should literally almost be implemented as branch new the branch and then branch depend add". So `bot branch new <branch> [--parents <branch>…] [--children <branch>…]`, in place of `ojj branch new --on`.
 - **`init`'s second flag is `--workspace`.** "Dash workspaces [`--workspace`] for the init-second flag."
 
+## Commit, attribution and propagation (the person, 2026-12-03)
+
+To be discussed before the on-disk format. Nothing here is designed yet: these are the person's working model and the questions it raises, in their words (dictated).
+
+- **It comes first, and it is the hardest part.** "before I think we get to the on-disk format, and by the way, it's like a total mess. I think we need to go through the basically how commit works, i.e., propagation, because I think that will inform the lock reading, branch-based megabird [megamerge] merge idea." And: "to me that seems like the most complex out of all our ideas."
+- **The unit of attribution is the line, and the notion is not yet precise.** "what is the unit of attribution? And I'm so far feeling it's the idea of lines that are there then attributed to multiple branches, one or more branches." But: "there's obviously a line on main, and then that line transforms across the branches and then across the final workspace. I don't think we've quite got the notion of this branch cares about this line yet. The notion of line is a little bit hazy."
+- **Once a line is identified, attributing it is the easy part.** "it involves an automatic inspection of what was edited. And in most cases where you call edit file, it gets automatically attributed, and the cases where there are like more complex shell commands that do like a replace all in repository, then the agent is asked to manually attribute a line to them based on hunks that are uncommitted."
+- **Changes happen in the workspace and gather attributions until committed.** "changes always happen in the workspace, and while the change is not yet committed, it is accumulating attributions to other branches."
+- **Commit takes the hunks attributed to a branch.** "when you get to the phase where you would like to commit a branch that corresponds to getting all hunks that are attributed to it and seeing if you can commit them. And you can trivially commit them if there are no, if it's the only branch that it is attributed to."
+- **Attribution is about the uncommitted change, not the line's history.** With B depending on A, and B changing a line A once touched: "B cares about that line because it's a hunk relative to what is committed across all of the branches. Before B starts editing the line, there are no differences. Then B starts to edit, and you're basically saying oh, B would like this change to happen. I think it's fine for it to just be associated with beer [B]. You don't have to worry that A may have originally touched an, a historical version of that." And as a definition: "attribution almost is the idea that. This branch cares about this uncommitted change within the workspace."
+- **The hard case: a change for A on a line B later changed.** "everything is committed, so there's nothing in the workspace. A then makes a change to a line that B later changes. You can't just save the diff on top of A because B had transformed it, and so if you just were to save the line as is as a diff, then you're including stuff that happened in B." And: "A change may be associated with B, it may be associated with A; if it's associated with A, it's more complicated if B had touched that line."
+- **Asked for:** the old solution explained, and the scenarios in the person's Obsidian note (`Biosphere/Seed/Version Control Scenarios.md`) checked against it. "maybe this will help me understand what our current solution is because I haven't, haven't quite got that yet, an intuition or explanation for it".
+
+What `ojj` does today, for reference (orca-jj SPEC §4.5, §6.2, §9.1; Cautions 19 to 22, 55, 69): an uncommitted change is the difference between the disk and the megamerge, owned by the agent that wrote it; commit applies that difference to the branch's head; the hard case is refused, naming the branch whose lines it builds on; the proposed fix, propagation by copies, was tested on scratch repositories and not built.
+
+Open, for this discussion:
+
+1. **What a line is.** Today there is no lasting identity: only uncommitted regions against the megamerge. Is that enough, or does a branch need to "care about" committed lines too?
+2. **Whether attribution is to a branch or to an agent.** The person speaks of lines "attributed to multiple branches". `ojj` attributes to an agent and derives the branch from where the agent is now, so an agent's uncommitted lines follow it when it switches.
+3. **The hard case: refuse, or split.** Keep the refusal, build propagation by copies, or something simpler. And who does the split: the agent that hit it, another agent, or the person.
+4. **A commit that applies but breaks a branch above** (Cautions 19): refuse it, or commit and mark the branch above as needing work.
+5. **A hunk two branches both changed while uncommitted.** Today it is contested and goes whole to one branch. The Obsidian note asks for the CLI to make each side say what its contribution is.
+6. **Textual neighbours.** jj conflicts on adjacent lines, so two unrelated branches are forced into a dependency or an edit is moved (Cautions 69). Accept, or work around.
+7. **What each answer means for the on-disk format,** the lock and the megamerge.
+
 ## To do, named by the person (2026-12-03)
 
 - **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
