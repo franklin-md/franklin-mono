@@ -97,6 +97,24 @@ Proposed by the agent in reply, not decided:
 - "Contested" stops being a state of the record. It becomes a result of asking, at commit, whether one branch's steps on some lines can be expressed against that branch's head.
 - The order of steps on a line is information for that question: a later step was built on the earlier one.
 
+Fourth round, the same day (dictated): how the steps are captured.
+
+- **Every mutation of the workspace is a transaction.** "I almost want to do something where every single mutation to the workspace is serialized as a transaction. And it basically takes the form of like setting the lock on the pre-tool call on the post-tool call; you do like effectively a git status ... You can then use this to determine. What is unattributed? Okay, and then assign it to that agent and then release the lock."
+- **Skip the check for calls that change nothing.** "you can almost have like a slightly even cheaper roll [rule], which can skip that check when it thinks that there wasn't actually an edit of any kind. Like it was just a pure query."
+- **Each step is a micro commit.** "allow you to determine how the diffs change per step, and that basically represents a micro commit."
+- **Commit shows the final diff, not the history.** "you don't want to see, oh, here's how all the hunks trans transformed. You want to say here is the final diff. Please commit what is relevant to me".
+- **The carry-over algorithm, in outline.** "you maintain what the current hunks are. When there is a transition because there was a change and you calculate with what the def [diff] changes, and you see how that differs from the hunks that you are currently maintaining. You therefore see where the changes are, where you need to Add attribution and where you need to split hunks." And: "I have to think about this algorithm. This is the core."
+- **An undone hunk goes.** "There could be a case where some hunks disappear because the step was undone ... as long as there was a way to coordinate and ensure that the second agent that undid the changes is not acting against the interests of the first one. If we assume that that is the case, then We basically need to get rid of the hunk".
+- **Asked:** "do we have a good system with the hooks and with Git to actually do that transitions over time? Does that make sense performance-wise? And do we have to think of another approach?"
+
+Measured in this repository on 2026-12-03 (2,104 tracked files): `git status --porcelain` takes about 0.02 s, a diff of the working tree against the megamerge about 0.02 s, starting Node about 0.02 s. `ojj hunks`, which also takes a jj snapshot, takes about 1.8 s. The old hook handler measured 0.16 to 0.18 s per matched call, nearly all process start (orca-jj SPEC §5.5). Claude Code and Codex both offer a hook before and after a tool call.
+
+Proposed by the agent in reply, not decided:
+
+- An edit tool call needs no scan: its input already says exactly what changed. Only shell calls need the disk compared before and after.
+- Do not hold one lock from before a call to after it. A shell call can run for minutes (a test run, a build), and every other agent's edits would wait. Record a marker before the call and compare after it. A shell call's change to a file is the caller's when the other agents' recorded steps on that file in between account for the rest of the difference, and unowned when two shell calls overlapped on that file.
+- What no hook brackets stays unowned: the person's editor, a background process, a formatter that runs on save.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
