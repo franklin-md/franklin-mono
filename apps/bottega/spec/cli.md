@@ -136,6 +136,66 @@ Proposed by the agent in reply, not decided:
 - What the lock must handle: a call that never finishes (the lock needs an owner that can be seen to be gone), several calls of one agent at once (the lock is held per agent, not per call), and a command left running in the background, which writes after its bracket has closed.
 - Carry-over by line, not by matching hunks: the step's own diff of a file (its text before against after) says which lines the step wrote and which it left alone. A line left alone keeps its attribution. A line the step wrote gets the step's agent, plus the attributions of the uncommitted lines it replaced. Hunks are then the runs of neighbouring lines with the same attribution, so the split falls out and no hunk has to be matched to another.
 
+Sixth round, the same day (dictated): which shell calls take the lock, and doubts about carrying attribution by line.
+
+- **Shell calls: a veto list, grown over time.** "for shell, we should just figure out what would be basically edits, would constitute edits. I think what for now, we just take a bit of an approximation and we slowly build up the detection of so-called mutating changes. You kind of want to predict in advance if there will be a mutation."
+- **What goes on it.** "there should be some shell tools that more or less are like doing a replace to files ... Is it awk? Is it sed? Basically, whatever the common ones are should be in kind of the this is editable. LSP commands as well that are edits we can also put into the veto list, and we just kind of have a pretty conservative veto list."
+- **Check it against real sessions.** "set up the veto list, redo your check, and see if that actually gets rid of a lot of the media [median] 90%, 99% cases actually in both Claude and Codex."
+- **Deletes.** "I just don't know how we attribute. Things like deletes?"
+- **Splitting a replace.** "it's a delete and an addition patch, and you want to split that. What does that even mean to split it ... it doesn't even make sense to split a delete an ad [add] because they kind of need to be in the same place. It's not like you can do, say, oh, I delete an ad is just a delete ad plus a delete ad, right? That are consecutive. I don't think that's true."
+- **Contestation is the hard part.** "really where things get very hard is Contestation there. We don't think we have an answer yet."
+- **By line: which lines, and what does commit do?** "You're saying you do it at the line level, but which lines, deleted or the added lines, and then ... when you go to commits, what are you actually doing? Like in Git and Jujitsu, can you stage at the line level? I don't think that makes sense. Or, but maybe your idea works. Maybe you just need to convince me more."
+
+Measured (2026-12-03): every shell call since 1 October in 163 Claude session files (the Franklin and orca project folders, subagents included) and 248 Codex session files, 13,128 calls, each classed by a first, approximate list.
+
+| Shell calls | Calls | Median | 90% under | 99% under | Over 10 s | Over 60 s |
+| --- | --- | --- | --- | --- | --- | --- |
+| All | 13,128 | 0.8 s | 4.3 s | 37 s | 638 | 92 |
+| Known to read only | 8,964 | 0.7 s | 1.8 s | 13 s | 114 | 11 |
+| Builds, tests, linters without a fix flag | 538 | 6.7 s | 42 s | 604 s | 221 | 39 |
+| Not recognised (a script file, an unknown program) | 1,642 | 1.1 s | 7.1 s | 75 s | 105 | 21 |
+| On the veto list | 1,984 | 1.3 s | 10 s | 67 s | 198 | 21 |
+
+- Claude alone: 7,712 calls, 1,259 on the list (median 1.7 s, 90% under 12 s, 99% under 85 s). Codex alone: 5,416 calls, 725 on the list (median 0.9 s, 90% under 7 s, 99% under 58 s).
+- Locking only the listed calls takes 85% of shell calls out of the lock, and cuts the holds over 10 seconds from 638 to 198 and those over a minute from 92 to 21. Locking the unrecognised calls as well gives 303 and 42.
+- The listed calls are not shorter than the rest. Of the 198 over 10 seconds, 117 run an edit and a build, test or lint in one command line.
+- Claude's 1,121 edit calls: median 0.3 s, 99% under 1.9 s, two over 10 s.
+- The list misses things. One seen: a file moved out of the workspace into a temporary folder was classed as read only.
+
+Checked (2026-12-03):
+
+- Claude Code's LSP tool only looks things up (definitions, references, symbols, call hierarchy). It has no rename and no edit.
+- The old code's unit is not a line. A region is the lines removed from the megamerge, the lines put in their place, and the owners (`src/owners/model.ts` in orca-jj; orca-jj SPEC §6.2). Either side can be empty. It is never divided; a later change that reaches into it joins it and adds an owner.
+- Eight cases run through that code:
+
+| Steps | Hunks recorded |
+| --- | --- |
+| Agent 1 replaces line b; agent 2 replaces the next line c | Two: b by agent 1, c by agent 2. Git shows one hunk. |
+| Agent 1 replaces b; agent 2 rewrites that line and the next | One, contested |
+| Agent 1 deletes b and c; agent 2 deletes the next line d | One, contested |
+| Agent 1 adds three lines; agent 2 changes the middle one | One, contested, all three lines |
+| Agent 1 replaces b; agent 2 puts b back | None |
+| Agent 1 adds two lines; agent 2 adds two right after them | Two |
+| Agent 1 replaces b; agent 2 deletes the next line c | Two |
+| Agent 1 replaces b and c; agent 2 puts c back | One, contested, though what is left is agent 1's text |
+
+- On scratch repositories with jj 0.47.1 and git: with a working copy whose diff is one hunk (`-b -c +B +C`), jj committed `-b +B` alone through `jj squash --tool` and left `-c +C` uncommitted, the file on disk unchanged; git staged the same half with `git apply --cached`. Two lanes that do not depend on each other, one changing b and one the next line c, conflict when merged; with one unchanged line between the two changes they merge clean (orca-jj SPEC §6.2, item 7).
+
+Proposed by the agent in reply, not decided:
+
+- A first veto list: in-place editors (`sed -i`, `perl -i`, `awk -i inplace`); output sent to a file outside temporary folders (`>`, `>>`, `tee`); file commands (`mv`, `cp`, `rm`, `mkdir`, `touch`, `ln`, `chmod`, `patch`, `rsync`, unpacking an archive, a download to a file, `find` with `-delete` or `-exec`); formatters and fixers (`prettier --write`, `eslint --fix`, package scripts named format, fix, generate); package installs; every `git` subcommand that is not on a read list, and plain `jj` without `--ignore-working-copy`; an inline script whose text writes a file or starts a process. Never locked: known read-only commands, and builds, tests and linters without a fix flag.
+- Lock the unrecognised commands too ("pretty conservative"), and any tool that is neither an edit tool nor known to read only.
+- A check for what the list misses: each locked call first compares the record with the disk, and a difference no call accounts for is recorded as unowned before the tool runs. A miss then shows as unowned lines, except when it lands inside another agent's locked shell call, where it is counted as that agent's.
+- Tell agents, in the skill, to run a change and its check as two commands; that removes most of the long holds.
+- The agent withdraws "per line". The unit is the change block: the lines removed and the lines put in their place, with one list of authors. Lines alone cannot carry a deletion, and the lines of a replace cannot be told apart.
+- Blocks come from steps: a step's own diff of the file (before against after) gives its blocks, each run of changed lines between unchanged ones.
+- Blocks join and are never divided. A step block that reaches into recorded blocks joins them into one, with all their authors and its own. A step block that reaches into none is a new block, even right beside another. A block equal to the megamerge's text is gone.
+- "Splitting a hunk" then only ever means: one hunk of the diff is shown as the several blocks it is made of. Each is a whole change.
+- At commit, the branch's commit gets the megamerge's file with the chosen blocks applied, as text; jj and git take any text.
+- Two blocks side by side, of branches that do not depend on each other, are recorded apart but cannot both be committed: jj conflicts on neighbouring lines.
+- The rule over-contests in two of the eight cases (two deletions side by side; a partial undo). That is the safe side: a contested block waits, a wrongly attributed one goes unnoticed.
+- How a contested block gets out is the next question. With only the final diff, one branch takes it whole or it is rewritten. Stored steps would allow more: commit the earlier author's version first, then the later change on a branch that depends on it.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
