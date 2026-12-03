@@ -115,6 +115,27 @@ Proposed by the agent in reply, not decided:
 - Do not hold one lock from before a call to after it. A shell call can run for minutes (a test run, a build), and every other agent's edits would wait. Record a marker before the call and compare after it. A shell call's change to a file is the caller's when the other agents' recorded steps on that file in between account for the rest of the difference, and unowned when two shell calls overlapped on that file.
 - What no hook brackets stays unowned: the person's editor, a background process, a formatter that runs on save.
 
+Fifth round, the same day (dictated): why the lock, and the carry-over in more detail.
+
+- **The invariant.** "you basically want to do a perfectly serialized transition between sets of hunks with attributions. And you may call this the transition between attributed hunks, where the most recent set of attributed hunks is equal to the diff of the working tree at all times."
+- **Why two tools must not run at once.** "you just need to make sure that two tools are not running at the same time, that it could be modifying the system, because then I don't think you know which did which." The race: "A edits, then B edits, then A finishes, then A starts doing its. Starts to do its like diff attributes also B's changes to itself, and then B does a diff and attributes nothing to itself. That's a problem."
+- **Which calls are bracketed.** "Maybe you narrow down the checks, basically to edit tool calls and shell calls."
+- **Micro commits may be stored later.** "The solution may be in the future that you actually store these kind of micro commits. These micro commits are basically the different hunks and their attributions per step."
+- **Carry-over, step by step.** "you're going from ... hunks plus attributions to a new set of hunks plus attributions. You can generate the new set of hunks simply by using like the get defs [git diffs] ... you go through the old set of hunks plus attributions and you try to figure out how each of the hunks maps onto where the new old hunks go to. If an old hunk stays, still exists, then you just transfer it over ... with the attribution. Great, that should cover most cases, so that's very fast."
+  - A hunk that is gone: "the hunk does not exist in the new one. It's removed."
+  - A new hunk: "what you start off doing, is attributing that new hunk to the agent that had made the change. And then you may notice that this hunk overlaps with some old hunks, and at that stage, you then do the splitting up process".
+  - Splitting: "take this hunk, split it into two hunks with the same attribution, and then you may have to add an additional". How exactly is not worked out: "I don't quite know how you do that".
+
+Noted caution (the person: "I've made a note of it. You should make a note as well"): when one agent undoes another agent's uncommitted change, the hunk disappears and the first agent's work leaves the record with nothing said. The rule above assumes the two were coordinated; nothing enforces it.
+
+Measured from the last 33 Claude sessions in the two lanes workspaces (2026-12-03), from the time a tool call was issued to its result: 2,044 shell calls, median 1.1 s, 90% under 6.8 s, 99% under 46 s, 17 over a minute, the longest 10 minutes; 459 edit calls, median 0.3 s, none over 1 s.
+
+Proposed by the agent in reply, not decided:
+
+- Take the lock as the person describes it, for edit calls and shell calls alike, since it makes the invariant simple and true. Its cost is only in the long shell calls: about 7% run over 10 seconds, and while one does, other agents' edits and shell calls wait.
+- What the lock must handle: a call that never finishes (the lock needs an owner that can be seen to be gone), several calls of one agent at once (the lock is held per agent, not per call), and a command left running in the background, which writes after its bracket has closed.
+- Carry-over by line, not by matching hunks: the step's own diff of a file (its text before against after) says which lines the step wrote and which it left alone. A line left alone keeps its attribution. A line the step wrote gets the step's agent, plus the attributions of the uncommitted lines it replaced. Hunks are then the runs of neighbouring lines with the same attribution, so the split falls out and no hunk has to be matched to another.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
