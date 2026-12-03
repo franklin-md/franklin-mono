@@ -516,6 +516,29 @@ Agent's proposals from this (not decided):
 - The conflict rule for two line patches in one file, proposed: they conflict when their line ranges overlap or touch with no unchanged line between them, otherwise they swap with their line numbers shifted. This is the rule jj applies when it merges, so the log and the graph never disagree. Darcs is more lenient on one case, two replacements side by side; that can be allowed later.
 - No panel was asked on pushing again: three of the four advisers had already recommended that the tool place the leftover at the head holding the line, and the test above shows it working.
 
+The person, on pushing again and the conflict rule (2026-12-03, dictated):
+
+- **The conflict rule is the pessimistic one.** "let's just do the sort of pessimistic: is a conflict whenever the lines overlap. That makes sense." The agent reads this as including lines that touch, since jj treats those as a conflict too; to be confirmed.
+- **Pushing again is not concrete enough.** "The question is like if you push back again, where do you start Pushing from?" "I can't think of an example yet where the agent just gets it wrong ... Are we observing it getting it wrong?" "could the resolution bring you to a different state? ... I don't know how much you could diverge away from your target of C prime as you commit, and ... our push again idea is not quite concrete enough."
+
+Tested for those questions (2026-12-03, jj 0.47.1). Random cases: a branch X, one or two branches that depend on it with one to three commits each, and a patch for X, often on lines a dependent changed and sometimes undoing a dependent's change.
+
+- **No agent has been seen to get it wrong.** Every wrong answer so far was made on purpose.
+- **How far a wrong answer can take it.** An agent that answered every conflict with random text (60 cases, 135 answers) missed C′ in 49 of the 50 cases that had a conflict. All 62 leftover hunks lay on a hunk of the patch; no other line of the file moved. This holds when the tool, not the agent, writes the answer into the conflicting lines.
+- **Where the leftover goes.** `jj absorb` alone then reached C′ in 39 of the 50. With what it left put as a new commit on the head of a dependent, 50 of 50. Pushed onto X's head again it meets the same commits again.
+- **Missing C′ with no mistake** happens in one situation: the patch is on a line a dependent of X changed. Either the dependent's later commit replays cleanly over the answer (Codex's case, above), or the patch undoes the dependent's change: X's head already holds that text, jj's default calls it the same change, the patch becomes empty and the megamerge stays at C (4 of 79 cases). With `merge.same-change = "keep"` it is a conflict.
+- **A rule with no agent in it** (79 cases): each part of the patch goes on X's head when it applies there with no conflict, otherwise as a new commit on the head of the dependent that holds those lines. The megamerge equalled C′ with no conflicted commit in 79 of 79. X's head was then given random other text on 99 lines that dependents had rewritten, each dependent keeping its own text in the conflicting lines: still C′ and no conflicted commit, 74 of 74. The test split the patch by half of the file, not by hunk.
+- **`jj absorb` in place of the new commit** rewrites the dependent's older commit, which reads better, but 4 of 79 cases did not come out clean; in the two looked at, the megamerge was right and an older commit of the dependent was left conflicted. jj's own `:theirs` keeps a side for the whole file, not for the conflicting lines, so the tool writes those lines itself.
+
+Agent's proposal from this (not decided): a commit with no second pass.
+
+1. A hunk of the patch that applies on X's head with no conflict goes there.
+2. A hunk on lines a dependent of X changed goes, by the tool, as a commit on the head of the dependent that holds those lines. It applies there with no conflict, because the megamerge has those lines from that head. This is where `ojj commit` refuses today ("The change builds on lines another branch committed").
+3. The megamerge now equals C′ and no conflict was ever made. The check stays, as a guard: if it fails nothing is published.
+4. The agent is asked one thing for each hunk of step 2: what X itself should hold on those lines, "leave X as it is" included. The dependents keep their own text there, so no answer can move the megamerge.
+
+This would replace steps 5 and 6 of the seven and the push-again verb. Its cost: the dependent's branch gets a commit that X's agent wrote.
+
 Put aside or deferred by the person: patches with no branch; the on-disk format; throughput; how skills and hooks are updated; notes in place of intents; what `bot init` does in full. Still to settle later: undoing an abandoned commit, and the commit lock when its holder dies.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
