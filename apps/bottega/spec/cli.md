@@ -446,6 +446,41 @@ Agent's proposals on these (not decided):
 - On 3: treat the incoming change as one more change from the old megamerge, beside the log. A pending patch whose lines the incoming change did not touch keeps the same removed and added lines; one whose lines it did touch is restated by the agent of that patch's branch; the disk ends as the new megamerge plus the restated log. This is what jj does when it rebases a chain of commits onto a new parent.
 - On 4: the candidates are Darcs itself, Pijul's library, jj (already a dependency; its merge is not patch commutation, and `merge.same-change = "keep"` narrows the gap), or a small implementation of the hunk rule alone, with every conflict sent to the agent in place of Darcs's own conflict handling.
 
+The panel on these (2026-12-03, asked for by the person: "use the experts to explore approaches to the outstanding questions' design space"; skill `consult-experts`). Codex (172 web searches over three briefs) and DeepSeek Flash (mostly from memory) each explored the engine and sync, the commit procedure, and dependencies. Gemini Neon and Claude Opus then each judged five forks alone. The full answers are in `docs/open-questions-panel-reading.md`, local only.
+
+| Question | Codex | DeepSeek Flash | Gemini Neon | Claude Opus |
+| --- | --- | --- | --- | --- |
+| The engine for swaps | Darcs's own `commute` and `coalesce` through a small Haskell helper; jj keeps the graph | A narrow hunk rule of Bottega's own, with jj applying and rebasing | Own narrow rule, tested against Darcs | Own narrow rule, with Darcs as the oracle in tests |
+| Reaching C′ | Rebase, resolve, then repair: the tool reports the exact residual and supplies the target text | One resolution written by the tool at each dependent's head, fixed by C′; stop on failure, never "repair and hope" | Commute the patch downward past each commit, each swap checked | Resolve freely, compare, the tool writes the residual at the dependent's head, check again, stop if unequal |
+| Direction of a missing dependency | Provenance proposes, intent chooses, a simulation of both directions prices it | The committing branch goes above the existing one; an agent may invert it for a refactor | The committing branch goes above, with a way out | The committing branch goes above; moving the hunk is an explicit request |
+| Staging | To the side, published once, with a lease | The same | The same | The same |
+| Sync | Edits stopped; the log carried across to the side; the owner of an overlapping patch restates it | The same | The same | The same |
+
+- All four: do the commit's jj rewrites to the side and publish them once (`--at-op`, `--no-integrate-operation`, `jj op integrate`), under a lease with a generation number so a stalled committer can be replaced. `jj op restore` on the live repository would also undo what others did meanwhile.
+- All four: a sync stops edits, carries the log across out of sight, and switches megamerge, log and disk together, so no conflict markers reach the disk. Invariant offered by Codex: the new megamerge plus the carried log equals the old disk with the incoming change carried across it; a patch on lines the incoming change did not touch keeps exactly its change.
+- Three of four: write the narrow hunk rule and test it against Darcs, because the log, composition and the replay checks are Bottega's code either way. Codex prefers calling Darcs itself and would switch if tests agreed and packaging proved costly. None found a ready library for this; patchutils' `flipdiff` swaps two patches but its manual calls it lightly tested; Pijul's library is beta and has its own model.
+- Three of four: the text that makes the megamerge equal C′ is written by the tool at the dependent's head, then checked exactly. Neon alone prefers commuting downward. All: the sum can be checked, the split between branches cannot.
+- Three of four: by default the committing branch goes above the existing one. It never rewrites a branch already committed or under review, and it cannot make a cycle. Putting a refactor below is an explicit choice. Codex: let intent choose, and ask the person when a branch under review would be rewritten.
+- On dependencies, both researchers: check every proposed dependency for a cycle by reachability; for a one-line overlap, first try moving the hunk to the branch that needs it or to a small branch below both; several changes to the graph need one transaction. DeepSeek: "fewest net dependencies" hardly distinguishes, since either direction adds one.
+- On the REPL, both researchers: `start`, `status`, `next`, `answer`, `finish`, `abort` with a transaction id; the state kept between calls; `next` returns the same question again if asked twice; a conflict is shown as base, the sides and C′'s text; stale answers are refused.
+- Dissent from what the person decided: DeepSeek would have the owner of a child branch, not the committing agent, answer where the child's own change is at stake.
+- Stored patch, both researchers: an id, its branch, ordered hunks with the exact old and new lines, and the before and after texts kept for checking. A stated swap is kept by content, not by patch id, and replayed before it is used again. Codex: when A adds a line and B removes it the disk shows nothing, but A still has something it could commit.
+
+Tested by the agent alongside (2026-12-03, jj 0.47.1, scratch repositories):
+
+- The scheme "the agent answers freely, the tool writes the last conflicting commit" reached C′ on a branch, a child with two commits on one line and a grandchild with a third.
+- Codex's counter-example holds with jj's default: a child changes a line 0 to 1 to 2, the patch asks 2 to 1, the branch's own side is 0 to 1. The child's last commit replays cleanly to 2 and the megamerge is 2. With `merge.same-change = "keep"` that commit stays conflicted. So the tool's text has to go on the head that holds the line, found by comparing with C′, not on the last conflict.
+- Sync on a chain of three pending patches: the patch on untouched lines kept its change; the two on the line trunk changed were conflicted and restated lowest first; until then the file on disk held conflict markers.
+- Staging works: two chained operations stayed out of sight and `jj op integrate` published them. But an edit recorded in jj in between left the working copy stale and one commit divergent, and refreshing the working copy took that edit off the disk. Staged work must not rewrite the commits the live working copy sits on. Not yet solved.
+
+Agent's recommendation from the panel and the tests (proposed, not decided):
+
+1. Swaps: the narrow hunk rule, tested against Darcs. It goes against "I don't want to have to write it myself", so the alternative stays open: a one-day trial of a Darcs helper.
+2. Reaching C′: resolve freely, compare with C′, the tool writes the residual at the dependent's head, check again, stop if unequal; run jj with `same-change = "keep"`; log every residual.
+3. Dependencies: the committing branch goes above by default; inverting it is explicit and shown with its cost; the person is asked when a pushed branch would be rewritten; every new dependency is checked for a cycle.
+4. Staging and sync as all four say, with the working-copy problem above to be solved in a prototype first.
+5. The REPL as the six commands above.
+
 Put aside or deferred by the person: patches with no branch; the on-disk format; throughput; how skills and hooks are updated; notes in place of intents; what `bot init` does in full. Still to settle later: undoing an abandoned commit, and the commit lock when its holder dies.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
