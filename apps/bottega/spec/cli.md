@@ -66,6 +66,19 @@ To be discussed before the on-disk format. Nothing here is designed yet: these a
 - **The hard case: a change for A on a line B later changed.** "everything is committed, so there's nothing in the workspace. A then makes a change to a line that B later changes. You can't just save the diff on top of A because B had transformed it, and so if you just were to save the line as is as a diff, then you're including stuff that happened in B." And: "A change may be associated with B, it may be associated with A; if it's associated with A, it's more complicated if B had touched that line."
 - **Asked for:** the old solution explained, and the scenarios in the person's Obsidian note (`Biosphere/Seed/Version Control Scenarios.md`) checked against it. "maybe this will help me understand what our current solution is because I haven't, haven't quite got that yet, an intuition or explanation for it".
 
+The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
+
+- `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
+- `~/Obsidian/Biosphere/Seed/Version Control Scenarios.md`: the dry runs.
+- `~/Obsidian/Biosphere/Scratchpads/Solo Coordination with Agents SP.md` and `Version Control Theory SP.md`: the aims, and patch theory.
+
+Where those notes and `ojj` disagree, neither is decided for `bot` yet:
+
+- The notes: "No commit ever contains a conflict", with a conflicted node held on its old head and nothing propagating past it. `ojj` refuses a conflict in the branch being committed to but can leave a branch above conflicted (Cautions 19).
+- The notes: append-only, merging at the tip, never rebasing. `ojj` rebases the branches above on every commit.
+- The notes: a hunk no single branch can own is dissected, and a contested contribution must be articulated. `ojj` moves a contested hunk whole.
+- The notes ask whether both contested cases are one problem, "an edit observed against the workspace's version of a line has to be expressed against the branch's own version", with three outcomes: disjoint, dependent, entangled. `ojj` commits the first and refuses the other two without telling them apart.
+
 What `ojj` does today, for reference (orca-jj SPEC §4.5, §6.2, §9.1; Cautions 19 to 22, 55, 69): an uncommitted change is the difference between the disk and the megamerge, owned by the agent that wrote it; commit applies that difference to the branch's head; the hard case is refused, naming the branch whose lines it builds on; the proposed fix, propagation by copies, was tested on scratch repositories and not built.
 
 Open, for this discussion:
