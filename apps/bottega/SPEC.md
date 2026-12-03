@@ -79,7 +79,7 @@ Proposed by the agent from the directions above; the person: "I think this is co
 
 - **`init` has two parts, chosen by flag.** "when we get to what bot init does, part of it is to do with the work tree, and part of it is to do with setting up the agent. And I would say we should do something like bot init — all, which is the default — agents, which is hooks and skills, and then — work tree or something like that. Or maybe workspace." So: `bot init` (all, the default), `bot init --agents` (hooks and skills), and `bot init --worktree` or `--workspace` (name not chosen).
 - **Intents stay for now, to be replaced by notes.** "Maybe the better approach is to use some kind of note system instead of an intense [intent]. So maybe leave intents in and say that it will, it should be phased out for notes soon as a to do." What a note is has not been discussed.
-- **`depend` is under `branch`; its arguments are not settled.** "You should be able to do like branch, bot branch, depend, and then it should be A depends on B, i.e., A is a parent of B, and that should be so parent branch, child branch." The two halves disagree (if A depends on B, B is the parent), so the order of the arguments is open (question 0).
+- **`depend` takes one branch and names its parents, its children, or both.** First: "You should be able to do like branch, bot branch, depend, and then it should be A depends on B, i.e., A is a parent of B, and that should be so parent branch, child branch." Then, settling the direction: "you do depend and then it's a node, and then you can either do — Children and then a list of children, and then — Parents and then a list of parents, and those are both optional, but you have to have at least one." So: `bot branch depend <branch> [--parents <branch>…] [--children <branch>…]`, with at least one of the two.
 
 ### To do, named by the person (2026-12-03)
 
@@ -90,7 +90,8 @@ Proposed by the agent from the directions above; the person: "I think this is co
 ### Open questions
 
 0. **Left open in the command list:**
-   - the argument order of `bot branch depend`: child first with the parents after `--on`, as `ojj depend <branch> --on <dependency>…` has it, or parent first;
+   - whether `bot branch depend` replaces or adds. `ojj depend <branch> --on …` replaces the branch's whole list of dependencies, and none means trunk. With `--parents` that carries over. With `--children` each named child has dependencies of its own: does the branch join them, or replace them? And how a dependency is removed;
+   - the name of `init`'s second flag, `--worktree` or `--workspace`;
    - the name of the settling step, `ojj setup done`, which collides with setup meaning `init`;
    - whether the hook handler, which the harness calls on every tool call, is left out of help so agents do not see it.
 1. **Keep, drop, decide.** For each of orca-jj SPEC §1 to §9 and each Caution that touches the model: what `bot` keeps, what it drops, and what is still to decide. This is the sift itself.
