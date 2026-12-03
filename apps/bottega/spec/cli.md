@@ -355,6 +355,30 @@ What the test says (agent's reading, proposed, not decided):
 - Open: a child with several commits on the contested line. Only the child's tip has a known answer; its commits in between would stay conflicted after a rebase. The notes' older idea, a merge at the child's tip, leaves them untouched.
 - Open: nothing in the text says that the side the agent stated is correct, or that X builds with it alone.
 
+Eleventh round, the same day (dictated): how changes get back onto a branch today.
+
+- **Merging at the heads, and jj's rebasing, are not settled.** "If we now mix the old idea of, oh, you just think about the heads. You think about marching at the heads, and I'm not quite sure we fall into using a jujitsu-esque model with rebasing, and I'm not entirely certain this pushback idea makes sense. It does kind of intuitively for me."
+- **What is being explored.** "what happens when there are. Patches that, if you want to assign back to the branch, attribute those intentions, they would cause conflicts in the children branches and potentially the log. The question is, is the log even the right model for things?"
+- **Agreed as techniques.** "as a technique or optimization, coalescing patches makes sense and keeping track of like conflicting line changes and how they're resolved using agents ... to allow for commutation, ambiguous commutations to become less ambiguous in the future, makes sense to me."
+- **Not yet understood.** "The question of how you push the changes back did not yet make sense to me."
+- **Asked.** "I'm pretty sure we're already doing this at the moment ... aren't we pushing the changes back? We're obviously attributing the changes correctly in the old OJJ ... it does definitely commit stuff back, like how?"
+
+How `ojj` commits back today (read 2026-12-03 in `/Users/afv/git/orca-jj`: `src/owners/commit.ts`, and `commitHeld` in `src/jj/workspace.ts`):
+
+1. It builds one text per file: the megamerge's file with only the chosen hunks applied. A hunk two agents touched is never chosen.
+2. `jj new --no-edit --insert-after <the branch's head>` puts an empty commit directly after the branch's head, under every branch that depends on it and under the megamerge.
+3. `jj squash --from @ --into <that commit>` moves the difference between the megamerge and that text out of the working copy into the new commit. jj applies the difference to the branch's head with a three-way merge, and rebases everything above it: the child branches, the megamerge, the working copy. What was not chosen stays in the working copy, so the files on disk do not change.
+4. If the new commit comes out conflicted, the difference did not apply to the branch's head alone, because it sits on or beside lines that a child or a parallel branch committed. `ojj` then undoes the whole operation and says which branch's lines the change builds on.
+
+So `ojj` does push changes back, in one jj operation, and it is jj's rebasing model: every commit rewrites the commits of every branch above. It merges nothing at the heads. It handles one case only, a difference that applies cleanly to the branch's head; the other cases are refused.
+
+Withdrawn by the agent: the tenth round's open point about merging at a child's tip, and using per-step commits moved one by one as the way to commit. Neither is needed to describe what exists.
+
+Agent's reading (proposed, not decided):
+
+- Commit has two parts. Choosing the text "megamerge plus this branch's part" is attribution's work, and the log serves it. Pushing that text back is what `ojj` does today and needs nothing from the log.
+- The design space is the two refusals. A hunk two branches touched: one side has to be stated. A difference that conflicts on the branch's head: today undone. The tenth round's test is this second case carried on in place of undone, for a child branch: the agent resolves the new commit (its own side), and each child's conflict takes the known text. It is the notes' "orthogonal refactor" scenario.
+
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
 - `~/Obsidian/Biosphere/Seed/Logit Design Questions SP.md`: the model, attribution, propagation, landing, concurrency and consistency. Its first line says Logit was "Renamed to [[Bottega]]".
