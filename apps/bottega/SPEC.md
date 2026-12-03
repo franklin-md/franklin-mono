@@ -51,8 +51,28 @@ _Design: not written. It follows the sift of §1 to §9 and the log, and the dis
 - **Where the worktree lives is open, for later.** "One part of me thinks that the sort of linked work tree should not be within the same folder structure but should be somewhere else, a special folder somewhere, but maybe that's not required. But that's a decision we can make later."
 - **Root tools walking into `.jj-lanes/` is accepted for now.** "on the root tools, walk into JJ lanes, it's fine for now". Found on 2026-12-03 in this repository: run from the main checkout, Prettier checks every file under `.jj-lanes/` and ESLint does not ignore it; `tsc -b` and Vitest do not walk in.
 
+### The command surface (the person, 2026-12-03, after reading Part 1)
+
+Dictated, so some words are the transcriber's; a reading in square brackets is the agent's. These are directions, not yet a settled command list.
+
+- **It needs better organisation.** "there's a review system, there's an attribution system, there's a branch system, person view, landsync and close. The settling a new branch, and then agents. and setting up structure in their hooks. I feel like some of this stuff needs to be better organized."
+- **Review is the model to follow.** "the review system I like because it's sort of like, you can almost imagine it as a kind of extension that you have bought to review and then a series of subterms that make a lot of sense."
+- **The noun comes first.** "OJJ branch clothes [close] would make more sense than close branch, and same thing with agent. Should be agent close."
+- **Branch verbs move under `branch`.** "I'm not a fan of depend. Remove re [rename], also definitely not depend or rename, or maybe land close, and sync. Like I, well, sync is fine, but land should be, should be branch land." And: "plausibly, also like branch hide and branch unhide."
+- **`sync` stays at the top level.** "sync is fine".
+- **`agents seen` is fine as it is.** "Agent Scene [seen] is fine".
+- **Hooks and skills are not top-level features.** "I'm not entirely sold about the skills and hooks being some top level feature. I feel like they should probably be a kind of part of setup, or in, or rather in it [init], I think." And: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall. The point is, I never really want those as like as visible to the agent to really see those, etc. Oh, may maybe you do."
+- **Unsure about `switch`.** "I don't quite know how our switch mechanism works, I have to look into that." And: "I'm not certain about what branch, like, should be branch switch".
+- **Unsure about intents, leaning to remove.** "I feel Like might get rid of the intense [intent] system as it's slightly overcomplicates things."
+
 ### Open questions
 
+0. **The command list itself**, from the directions above:
+   - whether `switch` belongs to the agent (it changes which lane a session is on, and moves no files) or to the branch;
+   - what `depend` is called under `branch`;
+   - whether the daily attribution verbs (`hunks`, `commit`, `absorb`) stay at the top level;
+   - whether setup is one verb or two: hooks and skills are installed once per machine, a workspace is set up once per repository;
+   - whether the intent note goes, stays, or shrinks to one line given when a branch is made. It is read by other agents to decide where a change belongs (orca-jj SPEC §4.3.3), goes into the PR body and the squashed commit (§4.3.4), is one of the three fields a new lane settles (§4.4), and has its own file in the format (`intents.json`).
 1. **Keep, drop, decide.** For each of orca-jj SPEC §1 to §9 and each Caution that touches the model: what `bot` keeps, what it drops, and what is still to decide. This is the sift itself.
 2. **What "the same format" covers.** The files under `.jj/orca-jj/`, the lock, the `[orca-jj] base` and megamerge commit markers, the `.jj-lanes/` worktree, environment variables such as `JJ_LANES_BRANCH`, and the hooks' records. Which of these are format, and so fixed, and which are free to rename.
 3. **`bot` and `ojj` in one workspace.** Both will run against the same files, with the Orca plugin still open. Do they share the lock as it is? What is the exit test for this pass: this repository, or orca-jj, worked on with `bot` alone?
