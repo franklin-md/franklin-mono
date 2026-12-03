@@ -215,7 +215,7 @@ What others do (read 2026-12-03):
 - **Zed, the editor's record of agent edits** (`crates/action_log/src/action_log.rs` in zed-industries/zed). Two authors, agent and user. It keeps a base text and the agent's edits as row ranges, old against new. A user edit that does not overlap an agent edit is folded into the base; one that overlaps joins the agent's edit. Edits are never divided. A comment in the source: "Not sure how to disentangle edits made by the user from edits made by the AI at this point."
 - **git-ai** (usegitai.com/docs/cli/how-git-ai-works; `specs/git_ai_standard_v3.0.0.md` in git-ai-project/git-ai). Hooks before and after agent tool calls take a checkpoint after each Edit, Write or Bash call. Checkpoints "are diffs between the current state and the previous checkpoint, each marked AI- or human-authored", kept until commit. Where sessions changed the same lines, the last one wins. Only lines present in the commit are attributed; deleted lines are counted. It reports who wrote what; it does not decide which branch a change goes to.
 - **GitButler** (blog.gitbutler.com/parallel-claude-code; docs.gitbutler.com). A hook before a file is edited "gives us a session id", another runs when the edit is done and another when the chat ends. It makes "a new branch for every session we see" and "one commit per chat round". The unit is the hunk, assigned to a branch by hunk id. The post does not say what happens when two sessions change the same lines. An issue in its tracker (2513) argues that one hunk divided between branches always conflicts when the branches' trees are written.
-- **Darcs** (darcs.net/Using/Model, darcs.net/Internals/Commuting). A hunk patch depends on another "if it overlaps or is adjacent to it". Neighbouring hunks are a dependency by design there, not an error.
+- **Darcs** (darcs.net/Using/Model, darcs.net/Internals/Commuting). A hunk patch depends on another "if it overlaps or is adjacent to it". Neighbouring hunks are a dependency by design there, not an error. (Corrected in the eighth round from Darcs's source: two replacements side by side do commute.)
 - **Mercurial's linelog**, behind `hg absorb` (`mercurial/help/internals/linelog.txt`). One structure holding every revision of a file's lines, each with the revision that introduced it; it needs a linear history. The lock gives the steps exactly that.
 - **Pijul** (pijul.org/manual/theory). Each line has an identity from the change that introduced it; a deleted line stays as a marked line; a change depends on the changes whose lines it touches.
 
@@ -241,6 +241,58 @@ Ideas from the reading and the panel, not decided:
 - Treat neighbours as a dependency by design, as Darcs does: commit answers "needs branch X first".
 - Try the real jj merge before every commit, in place of predicting conflicts by rule.
 - With stored steps, commit in order: the earlier author's version first, then the later change on a branch that depends on it.
+
+Eighth round, the same day (typed): patches that commute.
+
+- **The idea.** "We store the sequence of patches taht represent a change by a single branch in the workspace (alla theory of patches), then when we do a commit, contestation is not a terrible issue because you commute and apply the single branches changes, which leaves all the pending patches in the right form."
+- **Conflict is the problem, not contestation.** "The issue is conflict (not so much contestation) in the branches after the one you commit on, and that is a seperate problem. I.e. Im trying to argue that potentially contestation is not as problematic of a case... just conflict."
+
+Tested (2026-12-03, jj 0.47.1, scratch repositories). Each step was stored as a small commit in a chain on the megamerge. Committing a branch's steps moved them out of the chain into the branch (`jj rebase -r <steps> --insert-after <branch>`), and jj rebased the rest:
+
+| Case | Result |
+| --- | --- |
+| Steps on separate lines in the order A, B, A; A commits its two, then B commits | Clean both times. The files on disk do not change, and B's step stays pending in the right form. |
+| B rewrites A's uncommitted line; A commits first | Clean. A's commit holds A's text, which is no longer on disk. B's step stays pending as "A's text to B's text". |
+| The same, then B commits while independent of A | B's commit is conflicted. |
+| The same, then B commits after being made to depend on A | Clean, and no extra commit. |
+| B rewrites A's uncommitted line; B commits first | B's commit and the megamerge are conflicted. The files on disk still do not change. |
+| A adds five lines, B changes the third; A commits | Clean. A's commit has all five lines, with A's own third line. |
+| A, then B on A's line, then A on B's line; A commits | Both of A's steps: conflicted. Only its first: clean. |
+| One step by A changes a free line and B's uncommitted line; A commits | Conflicted as a whole, because the step is one commit. |
+| Neighbouring lines, or two deletions side by side; one branch commits, then the other | The first is clean. The second is conflicted unless its branch depends on the first. |
+| B undoes A's uncommitted change; either commits | No conflict, and the file on disk changes back to A's text: B's undo has become an empty commit. |
+| Three branches: A changes a line, B undoes it, C makes the change again; B commits | No conflict, the files on disk do not change, and B's and C's steps have both become empty. |
+| The last two with jj's setting `merge.same-change = "keep"` | Both come out as conflicts. Steps on separate lines stay clean. |
+
+- jj by default treats "both sides made the same change" as resolved. Its documentation says this is "not what Darcs does". `same-change = "keep"` turns that off.
+- Cost on a copy of this repository's tree (2,104 files): storing one step as a commit took about 0.08 s (the status scan alone takes 0.02 s). Moving 100 of 200 pending steps into a branch took 1.6 s. The 200 steps added about 400 entries to jj's operation log.
+- Darcs's rule, read in its source (`commuteHunkLines` in `Darcs.Patch.Prim.V1.Commute`, darcs 2.18.5): two hunks with an unchanged line between them commute. Two replacements side by side commute too. Side by side fails only when one of the two is a pure insertion or a pure deletion. So the conflict between two neighbouring replacements is jj's, not the theory's: the person's "false positive".
+
+What the tests say about the idea (agent's reading, proposed, not decided):
+
+- The claim holds. A region two branches touched is no longer blocked for both. The branch that wrote first commits. The branch that wrote on top needs the first one committed and its own branch to depend on it, or its commit conflicts.
+- With an ordered log there is no carry-over rule to find. The log is the record; whose a hunk is follows from it.
+- One test covers three things this spec had kept apart: a contested hunk, neighbouring lines, and a change built on lines another branch committed. Each is "this patch does not commute past that one", and each has the same way out, a dependency.
+- The order between branches has to be kept: one log, each patch with its branch, and not one sequence per branch.
+- A, then B on A's work, then A on B's work, asks for A to depend on B and B on A. A's last patch cannot go to branch A; it has to go to B, or to a branch above both.
+- It changes two things the person said earlier, and needs their word:
+  - "At commit show the final diff, not the history": the branch that wrote first commits its own text, though another branch has since rewritten it on disk.
+  - "An undone hunk disappears": when another branch undoes a change, both patches stay, and the undo is a pending change of that branch. This also answers the caution noted in the fifth round, that one agent's undo silently erases another's work.
+- A step that touches several places is better stored as one patch per hunk, kept together as one step, so that its free hunks are not held back by the one that depends on another branch.
+- jj can do the commuting, but its merge is not patch commutation. Proposed: run it with `same-change = "keep"`, and accept a commit only when no commit is conflicted, the working-copy tree is the same, and every moved and every remaining step still makes the change it made before. Otherwise undo, and say which branch's change is needed first. jj's `--no-integrate-operation` allows the attempt without touching the files.
+- Where the log lives (commits in the repository between commits, or Bottega's own files with jj used only at commit) belongs with the on-disk format.
+
+The panel on this idea (2026-12-03, skill `consult-experts`; each answered alone):
+
+| Adviser | Answer |
+| --- | --- |
+| Codex (codex-cli 0.172.0, 18 web searches) | Adopt the ordered log, with changes. jj may propose the rewrite, but each swap has to be verified independently: the three-branch case above passes "no conflict" and "same tree" while two edits are lost. Show the branch's net diff and flag text since overwritten on disk. An undo by another author should be an explicit joint discard. Store a step as ordered hunks kept together. |
+| DeepSeek Flash (`deepseek/deepseek-v4.1-flash` through OpenRouter, from memory, no sources) | Adopt the ordered log; reject "jj's rebase is the commute engine" as stated. Use a line-patch commute check as the source of truth, or wrap jj with a check that each moved patch is unchanged. The earlier author can still be blocked by an uncommitted prerequisite. |
+| Gemini Neon (`google/gemini-4-neon` through OpenRouter, given a compact brief of four options and the test results) | Stay with hunks that join and are never divided, and store the steps, because that alone keeps "final diff" and "undone disappears". Replay the stored steps to measure how often it blocks. If the person relaxes those two statements, move to a commute check of Bottega's own; never per-step commits in the repository. |
+
+- All three: keep the ordered log. All three: jj's rebase alone is not a sound commute test.
+- They differ on whether to commit by commuting now (Codex, DeepSeek) or only after the two earlier statements are relaxed and the log shows the need (Neon).
+- Claude Opus, the optional fourth, was not asked. The hosting provider behind OpenRouter was not verified. The full answers are in `docs/commute-panel-reading.md`, local only.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
