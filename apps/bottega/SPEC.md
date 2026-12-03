@@ -65,14 +65,34 @@ Dictated, so some words are the transcriber's; a reading in square brackets is t
 - **Unsure about `switch`.** "I don't quite know how our switch mechanism works, I have to look into that." And: "I'm not certain about what branch, like, should be branch switch".
 - **Unsure about intents, leaning to remove.** "I feel Like might get rid of the intense [intent] system as it's slightly overcomplicates things."
 
+### The command groups (agreed by the person, 2026-12-03)
+
+Proposed by the agent from the directions above; the person: "I think this is correct. The only one that I think needs maybe a bit of discussion is depend".
+
+| Group | Commands | Change from `ojj` |
+| --- | --- | --- |
+| Workspace | `bot`, `bot graph`, `bot sync`, `bot init` | `init` takes in hooks and skills |
+| Branch | `bot branch new`, `close`, `land`, `depend`, `rename`, `hide`, `unhide`, `diff` | all but `new` were top-level |
+| Agent | `bot agent new`, `close`, `wait`, `seen`, `switch` | `agent` and `agents` become one noun; `switch` moves here because it changes which lane a session is on and moves no files |
+| Review | `bot review …` | unchanged |
+| Attribution | `bot hunks`, `bot commit`, `bot absorb` | unchanged, top-level |
+
+- **`init` has two parts, chosen by flag.** "when we get to what bot init does, part of it is to do with the work tree, and part of it is to do with setting up the agent. And I would say we should do something like bot init — all, which is the default — agents, which is hooks and skills, and then — work tree or something like that. Or maybe workspace." So: `bot init` (all, the default), `bot init --agents` (hooks and skills), and `bot init --worktree` or `--workspace` (name not chosen).
+- **Intents stay for now, to be replaced by notes.** "Maybe the better approach is to use some kind of note system instead of an intense [intent]. So maybe leave intents in and say that it will, it should be phased out for notes soon as a to do." What a note is has not been discussed.
+- **`depend` is under `branch`; its arguments are not settled.** "You should be able to do like branch, bot branch, depend, and then it should be A depends on B, i.e., A is a parent of B, and that should be so parent branch, child branch." The two halves disagree (if A depends on B, B is the parent), so the order of the arguments is open (question 0).
+
+### To do, named by the person (2026-12-03)
+
+- **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
+- **Notes in place of intents** (above).
+- **What `bot init` does in full** (above, and "Said by the person").
+
 ### Open questions
 
-0. **The command list itself**, from the directions above:
-   - whether `switch` belongs to the agent (it changes which lane a session is on, and moves no files) or to the branch;
-   - what `depend` is called under `branch`;
-   - whether the daily attribution verbs (`hunks`, `commit`, `absorb`) stay at the top level;
-   - whether setup is one verb or two: hooks and skills are installed once per machine, a workspace is set up once per repository;
-   - whether the intent note goes, stays, or shrinks to one line given when a branch is made. It is read by other agents to decide where a change belongs (orca-jj SPEC §4.3.3), goes into the PR body and the squashed commit (§4.3.4), is one of the three fields a new lane settles (§4.4), and has its own file in the format (`intents.json`).
+0. **Left open in the command list:**
+   - the argument order of `bot branch depend`: child first with the parents after `--on`, as `ojj depend <branch> --on <dependency>…` has it, or parent first;
+   - the name of the settling step, `ojj setup done`, which collides with setup meaning `init`;
+   - whether the hook handler, which the harness calls on every tool call, is left out of help so agents do not see it.
 1. **Keep, drop, decide.** For each of orca-jj SPEC §1 to §9 and each Caution that touches the model: what `bot` keeps, what it drops, and what is still to decide. This is the sift itself.
 2. **What "the same format" covers.** The files under `.jj/orca-jj/`, the lock, the `[orca-jj] base` and megamerge commit markers, the `.jj-lanes/` worktree, environment variables such as `JJ_LANES_BRANCH`, and the hooks' records. Which of these are format, and so fixed, and which are free to rename.
 3. **`bot` and `ojj` in one workspace.** Both will run against the same files, with the Orca plugin still open. Do they share the lock as it is? What is the exit test for this pass: this repository, or orca-jj, worked on with `bot` alone?
