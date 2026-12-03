@@ -4,7 +4,7 @@ The spec of the Bottega app, the client of `bot`: keeping agents' terminals aliv
 
 **Status: skeleton.** One section per pass, each with its open questions and no design. A pass is designed after the person has discussed it.
 
-The input is orca-jj SPEC Part 2 (§10 to §21) and the log's "The client" strand, in the frozen copy [`../docs/orca-jj/`](../docs/orca-jj/README.md). They are cited as `orca-jj SPEC §n` and `Cautions n`.
+The input is orca-jj SPEC Part 2 (§10 to §21) and the log's "The client" strand, in the local-only folder `../docs/orca-jj/` (not in git; see [`../AGENTS.md`](../AGENTS.md)). They are cited as `orca-jj SPEC §n` and `Cautions n`.
 
 Agent management (pass 2) is placed here as the agent's reading: the person named two specs, "Bot CLI spec" and "the Bottega App or client", and did not say which one holds it.
 

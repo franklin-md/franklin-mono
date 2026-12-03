@@ -10,12 +10,12 @@ These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`
 - Do not create lanes, change dependencies, push, land or open a pull request unless the person asks.
 - Hand work for another lane to a new Fable agent on that lane: `ojj agent <branch> --agent claude --model claude-fable-5-2 -m "…"` (the person, 2026-11-30, in orca-jj: "hand off to fable agents goihng forwards").
 
-## The frozen copy
+## The old documents
 
-- `docs/orca-jj/` is a frozen copy of the jj Lanes spec, log, evidence and skills from the `orca-jj` repository. Read it and cite it. Never edit, reformat or renumber it: the log's Cautions are cited by number and the spec by section.
-- Prettier skips every Markdown file under `apps/bottega`, and ESLint skips the frozen copy. Keep the checks passing that way, not by rewriting the copy.
-- The log (`docs/orca-jj/docs/jj-experiment.md`), the evidence (`docs/orca-jj/docs/evidence/`) and any temporary reading guide are local only: `.gitignore` here excludes them. Never commit them.
-- `docs/orca-jj/skills/` is a record of the skills as they were. They are not installed from there.
+- `docs/orca-jj/` holds the documents of jj Lanes, the experiment Bottega replaces: its spec, its log with the numbered Cautions, design notes, evidence, skills and old rules. Use them: read them and cite them when you work on the specs.
+- The whole folder is local only (the person, 2026-12-03: "I don't want these committed. I still want the agent to make use of them"). `.gitignore` here excludes it. Never commit anything from it, and do not paste long passages of it into committed files.
+- If the folder is missing in your checkout, copy it from `/Users/afv/git/orca-jj/.jj-lanes` (`SPEC.md`, `AGENTS.md`, `docs/`, `skills/`); its `README.md` says what was copied and when.
+- Never edit, reformat or renumber it: the log is cited by Caution number and the spec by section. Its `AGENTS.md` and `skills/` are records, not rules for this folder.
 - Never write in `/Users/afv/git/orca-jj`.
 
 ## The spec

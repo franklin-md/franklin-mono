@@ -4,7 +4,7 @@ The spec of `bot`, Bottega's command line: the model of jj Lanes and every comma
 
 **Status: in discussion.** This file records what the person has decided and what is open. The design is written as the discussion settles it, not before.
 
-The input is orca-jj SPEC Part 1 (§1 to §9) and the log's "Version control" and "Agent orchestration" strands, in the frozen copy [`../docs/orca-jj/`](../docs/orca-jj/README.md). They are cited as `orca-jj SPEC §n` and `Cautions n`. Quoted text is the person's own words; a reading in square brackets is the agent's.
+The input is orca-jj SPEC Part 1 (§1 to §9) and the log's "Version control" and "Agent orchestration" strands, in the local-only folder `../docs/orca-jj/` (not in git; see [`../AGENTS.md`](../AGENTS.md)). They are cited as `orca-jj SPEC §n` and `Cautions n`. Quoted text is the person's own words; a reading in square brackets is the agent's.
 
 ## Said by the person (2026-12-03)
 

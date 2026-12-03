@@ -13,7 +13,7 @@ Bottega is the person's own app for jj Lanes: several coding agents share one jj
 
 - **Decided** entries carry the person's words, quoted as typed or dictated, and the date.
 - **Proposed** entries came from an agent and were not confirmed. They are not decisions.
-- The old design is in [`docs/orca-jj/`](docs/orca-jj/README.md), frozen. It is cited as `orca-jj SPEC §n` for `docs/orca-jj/SPEC.md` and `Cautions n` for the numbered Cautions in `docs/orca-jj/docs/jj-experiment.md`.
+- The old design is in `docs/orca-jj/`, frozen and local only: it is not in git ([`AGENTS.md`](AGENTS.md) says where to get it). It is cited as `orca-jj SPEC §n` for `docs/orca-jj/SPEC.md` and `Cautions n` for the numbered Cautions in `docs/orca-jj/docs/jj-experiment.md`.
 - The conversation behind the decisions below is Claude session `5545c303-73eb-4aa3-a688-860dfb9ca1a1` (2026-12-03). The log's own record is the section "Bottega: a client of our own, written from scratch" in `docs/orca-jj/docs/jj-experiment.md`. An earlier session, `749b68bb-fc31-47d1-81b5-9faef2d7b0c7` (2026-12-02), covers the Electron app and herdr-core.
 
 ## Decisions (the person, 2026-12-03)
