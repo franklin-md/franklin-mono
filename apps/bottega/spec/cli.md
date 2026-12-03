@@ -395,14 +395,29 @@ Agent's reading (proposed, not decided):
 - **Sending back.** "It does feel kind of like a good idea to do this sort of theory of passing back along the children." Found by the agent and taken into the direction: passing the patch back along the children gives the same result as jj putting it on the branch's head and rebasing the children, so sending back is jj's rebase, with each conflict resolved on the commit where jj records it.
 - **If the check fails.** "if it fails this in some way, there should be a way to do a second pass to Fix it, and it may even make sense to be doing this in a, like a sub agent should run this or something."
 
+Added the same day, on the open questions:
+
+- **Automatic swaps follow the theory of patches.** "if we are going to be using patches, we should use the theory of patches, okay, which just means that it should just be possible that automatically swapping can be done using something like darks, no?" (Darcs.)
+- **A conflict in the log needs no dependency.** "if patches conflict, that is okay in the log, and you can just figure out what the swap should be, that's fine." "We're in the land of the log, not the land of the branches." "these have not yet existed on the branches, and so the branches are not in a sense yet conflicting."
+- **Invariant 3, the graph's.** "the invariant for the graph is that no branches conflict and that conflicts where there would have been a conflict, there's a dependency that is established, and the resolution of the conflict between those two branches is basically resolved by saying first one of the branches happens, then the other one, and the resolution of how the second branch should respond to the changes in the first are recorded through at some point a rebase and then the conflicts being manually resolved. So that's the invariant: there are no conflicts in our graph".
+- **Missing dependencies are set during the commit.** "If this were to establish some form of conflict, then the agent would be asked ... here is where the conflicts would happen on these branches". Shown as "the parent-most branch that the conflict would arise on", or "a graph of all the ones that there would be a conflict on". Then: "where would you like your branch to be, how would you like it to the dependencies to change?"
+- **The heuristic for dependencies is the next real question.** "we've got to then figure out a heuristic for establishing the dependencies, which, again, that's maybe our next real question to get down. And that should kind of be based on like the intents of each of these branches and what an agent would think would be the best order that these should get merged ... prioritizing kind of refactors Earlier and then changes later."
+- **Commit is a REPL run by the agent that called it.** "It's a REPL, I think, is that the right term? The agent then goes through the automatic rebase and then adjusts everything." "it should basically be the agent that calls commit." "maybe we need to figure out how this is implemented in the CLI to make it more ergonomic for the agents".
+- **Fixing a failed check is unresolved.** "if it fails in variant two, then that is flagged as like you don't quite match the final state and the difference in the match, it then asks the agent to figure out the best place to resolve it. So that's the bit I'm struggling with. If it doesn't quite match, and I'm sure the agent will just be a little bit off each time, it needs to have a really good way of fixing that ... I don't quite know yet how to do that."
+- **An add and then a remove commute to nothing.** "one of the automatic commutations you can have, is like an add and then remove when you commute it, should come out to nothing. Like the two empty patches. I think that's a fair automatic commutation, although we can maybe put it as a setting".
+- **Sync has no invariant yet, and is not the mirror of commit.** "I think the rule should just be like, well, the whole branch, all the branches, I presume, they just get rebased naturally. The question is, given that rebase, where does the log go? It almost feels like you need to use an agent to do a similar process of correcting the patches to make it work, and I don't quite know how we do that. So that is a serious question we've got to answer". "We originally, way back in the day, called propagate this like a pretty symmetric thing between sync and commit, but I don't think it is. I think sync is really about changing the values of one of the branches."
+- **Not written by hand.** "ideally, want to use another library for that. I don't want to have to write it myself."
+- **Patches with no branch are put aside.** "the question of patches of no branch is just a different category of problem we're solving. We're putting that to the side. We're really focusing on just the core algorithm of attribution and commit."
+
 The steps of `bot commit` under this direction:
 
 1. Take the commit lock. Edits keep appending to the log.
 2. Fix the set of the branch's patches by id.
-3. Coalesce and swap them to the start of the log, asking the agent where a swap is not automatic. Each swap keeps invariant 1.
-4. Hand the patch at the start to jj: a commit after the branch's head, everything above rebased.
-5. Resolve the conflicts jj records, commit by commit.
-6. Check invariant 2: the megamerge equals C′. Only then does the patch leave the log and the lock is released.
+3. Coalesce and swap them to the start of the log, asking the agent where a swap is not automatic. Each swap keeps invariant 1. No dependency between branches is needed for this.
+4. Try writing the patch back. If it would conflict with a branch that does not depend on this one, show the agent where, and have it set the missing dependencies. This keeps invariant 3.
+5. Hand the patch at the start to jj: a commit after the branch's head, everything above rebased.
+6. The agent that called commit resolves the conflicts jj records, commit by commit.
+7. Check invariant 2: the megamerge equals C′. Only then does the patch leave the log and the lock is released.
 
 What is Bottega's and what is jj's:
 
@@ -417,18 +432,21 @@ Agent's proposals on a failed check (not decided):
 - The check fixes the sum, not the split. A branch's own side can still be wrong on that branch alone; only building or reviewing that branch shows it.
 - A subagent fits the resolving: the inputs are the conflicted commits and C′, the result passes or fails exactly, and it writes no files on disk. The two answers that need intent, a swap that is not automatic and the branch's own side of a line, should come from the committing agent.
 
-Open under this direction (2026-12-03):
+Outstanding on the core of attribution and commit (2026-12-03, after the person's answers above):
 
-1. The exact rule for when two patches swap automatically (the same line never; side by side?), and how an agent's stated swap is stored and used again.
-2. Which branch goes first when two branches' pending patches conflict, and who may add the dependency. Set aside by the person in the tenth round.
-3. Patches with no branch: a shell command that was not recognised, the person's own edits. How they sit in the log and how they are claimed.
-4. How the log is carried over when the megamerge changes for a reason other than a commit: a sync with trunk, a dependency change, a branch added or closed.
-5. Failure: undoing an abandoned commit, the commit lock when its holder dies, and how the edit lock, the commit lock and jj's own lock nest.
-6. Undo by another branch: both patches cancel, or the undo stays pending. The person said both.
-7. Whether the first patch on a contested line is committed as it is. Invariant 2 implies yes.
-8. Who resolves a conflict in a child's commit: the committing agent, a subagent, or the child's agent.
+1. How a failed final check is fixed. The person: unresolved.
+2. The heuristic for setting dependencies during a commit. The person: "our next real question".
+3. Sync: where the log goes when the branches are rebased, and what the invariant is. The person: "a serious question".
+4. Which existing library or tool does the swaps and re-expresses patches.
+5. How a REPL-style commit looks in the CLI so that agents can drive it.
 
-Deferred by the person: the on-disk format; how skills and hooks are updated; notes in place of intents; what `bot init` does in full.
+Agent's proposals on these (not decided):
+
+- On 1: arrange the commit so the agent is never asked to match the final state. Going up from the branch's head, every answer the agent gives is free: its own branch's side, then any commit in between. On each line the last commit before the megamerge that conflicts has exactly one right text, C′'s, and the tool writes that one. The check then fails only on a missing dependency or a fault in the tool.
+- On 3: treat the incoming change as one more change from the old megamerge, beside the log. A pending patch whose lines the incoming change did not touch keeps the same removed and added lines; one whose lines it did touch is restated by the agent of that patch's branch; the disk ends as the new megamerge plus the restated log. This is what jj does when it rebases a chain of commits onto a new parent.
+- On 4: the candidates are Darcs itself, Pijul's library, jj (already a dependency; its merge is not patch commutation, and `merge.same-change = "keep"` narrows the gap), or a small implementation of the hunk rule alone, with every conflict sent to the agent in place of Darcs's own conflict handling.
+
+Put aside or deferred by the person: patches with no branch; the on-disk format; throughput; how skills and hooks are updated; notes in place of intents; what `bot init` does in full. Still to settle later: undoing an abandoned commit, and the commit lock when its holder dies.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
