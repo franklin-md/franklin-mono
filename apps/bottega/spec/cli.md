@@ -481,6 +481,19 @@ Agent's recommendation from the panel and the tests (proposed, not decided):
 4. Staging and sync as all four say, with the working-copy problem above to be solved in a prototype first.
 5. The REPL as the six commands above.
 
+The person, after reading the panel (2026-12-03, dictated):
+
+- **The panel's view is accepted, and sync is staged like commit.** "I think what the panel said made sense. As far as like, even when you do a sync basically everything should be staged, sync and commit, and that only like on completion does it do this atomic replace to like the log, etc."
+- **Maintaining hunk patches ourselves is acceptable** (the agent's reading of this): "The swaps are fine, but we now have to maintain basically a patch system for file patches, which are hunks. That's straightforward. But then also like File rename deletes and creates."
+- **Worry, formatters and linters.** "if you call the linter or the formatter, like surely that agent that calls it first is going to, that's going to affect a lot. And a lot of stuff that is on other branches, potentially, and you don't really want to push back unformatted code, unfortunately. So that feels uncomfortable."
+- **Worry, getting stuck.** "we haven't quite figured out how to block on sync. I just don't want to get in this deadlock situation, which like everything stops because like one of the things that's supposed to be going through the process can't get through it fast enough because it keeps on being killed by the lease or just drops for some reason."
+
+Agent's proposals on the three worries (not decided):
+
+- **A formatting step is attributed by who wrote the lines, not by who ran the command.** Without this, a formatter run by one branch sits on top of every other branch's pending lines, those branches push back unformatted text, and the formatting forces dependencies between unrelated branches. Proposed: where a formatting hunk lies on a pending patch, it is coalesced into that patch, whatever its branch. Where it lies on committed lines, it goes to the branch whose commit last changed them, as `ojj absorb` does today. A hunk that spans two branches' lines stays as its own patch and needs a stated swap. A codemod is not a formatting step: it is an authored change of the branch that ran it. Which commands count as formatting has to be declared or recognised.
+- **File operations, kept coarse.** Patches on different paths always swap. On one path, only two text hunks in a file that exists throughout swap by the hunk rule. Anything else on the same path (create, delete, a binary file, a mode change) is never automatic and goes to the agent. A rename is a delete and a create, as it is in git and jj trees. Cost: a rename of a file another branch is editing asks the agent.
+- **Not getting stuck.** Nothing is visible until the publish, so an abort is always possible and costs nothing. The lease is the only thing held for long, and it holds back other commits and syncs, never edits. It lapses on inactivity, not on duration. Every answer given is kept by content, so a commit that is taken over or started again continues where it stopped and never asks the same question twice. The agent that called commit or sync answers every question itself, so no agent waits on another. A sync need not stop edits while agents restate patches: edits made meanwhile are carried across in the short publish, and only an edit on a line the incoming change touched needs one more round.
+
 Put aside or deferred by the person: patches with no branch; the on-disk format; throughput; how skills and hooks are updated; notes in place of intents; what `bot init` does in full. Still to settle later: undoing an abandoned commit, and the commit lock when its holder dies.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
