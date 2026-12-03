@@ -539,6 +539,19 @@ Agent's proposal from this (not decided): a commit with no second pass.
 
 This would replace steps 5 and 6 of the seven and the push-again verb. Its cost: the dependent's branch gets a commit that X's agent wrote.
 
+The person's answer (2026-12-03, typed):
+
+- **Rebase stays, and a failed check fails the commit.** "are you suggesting we do not rebase? I agree that if this problematic case of "resolve conflicts up somehow doesn't get C' then we need to thuink harder but actually because this rarely happens we just say failed and try again"."
+- **An aborted commit keeps its reordering of the log.** "I also think that aborted commits can keep the reordering in the patch log".
+
+So steps 5 and 6 of the seven stand: jj puts the patch on the branch's head and rebases, and the agent resolves each conflict. The agent's "commit with no second pass" and the push-again verb are not taken. Outstanding item 1 is answered: a failed check ends the commit with nothing published to the graph, and the agent tries again.
+
+Agent's notes on that (proposed, not decided):
+
+- Keeping the reordering is safe by invariant 1. A commit then publishes twice: the reordered log once the swaps are done, and the graph at the end or not at all.
+- The case that misses C′ with no mistake fails the same way on every try. So the failure should name the lines that differ from C′ and the branch whose commit holds them; the way out is to commit that hunk to that branch, as `ojj commit` says today.
+- Answers kept from the failed try are asked again where they touch the lines that differ; the others are reused.
+
 Put aside or deferred by the person: patches with no branch; the on-disk format; throughput; how skills and hooks are updated; notes in place of intents; what `bot init` does in full. Still to settle later: undoing an abandoned commit, and the commit lock when its holder dies.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
