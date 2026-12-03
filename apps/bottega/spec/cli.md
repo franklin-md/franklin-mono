@@ -317,7 +317,43 @@ Agent's proposals from this round (not decided):
 - **Undo.** When a step exactly undoes an earlier pending patch, both leave the log, and neither branch has anything to commit. This also settles A adds, B removes, A adds back: the first two cancel and one patch by A is left. The branch whose patch was undone should be told.
 - **Churn that is not an exact undo** (A writes X, B changes it to Y, A changes it to Z) cancels nothing, and each patch is built on the one before. It needs re-expressing.
 - **The order patches were made in is evidence. The order they are committed in comes from the branch graph.**
-- **Three rungs for a contribution to a contested region:** the patch commutes by lines as it is; or it is re-expressed by words mechanically; or the agent writes it. In every case the check is the same: the megamerge plus the contribution plus what is left equals the files on disk, and what is left goes to the other branch.
+- **Three rungs for a contribution to a contested region:** the patch commutes by lines as it is; or it is re-expressed by words mechanically; or the agent writes it. In every case the check is the same: the megamerge plus the contribution plus what is left equals the files on disk, and what is left goes to the other branch. (Rejected in the tenth round.)
+
+Tenth round, the same day (dictated): from the log to a commit on the branch.
+
+- **The three rungs are out.** "I don't follow the three wrong approach. That feels just sort of made up."
+- **The word rule is set aside; patches are by line.** "if the word rule you're suggesting is like a textual replacement, for now, let's not consider that. That seems like an optimization that we haven't quite proved yet. For now, let's just say that they conflict because they touch the same line. It is like a replacement of a line."
+- **Commuting pulls a branch's patches to the start of the log.** "you like take all the patches for X ... There could be some other Y's that are interleaved. Commute past every other branch's pending patch. In other words, you're pulling it back to the start of the log."
+- **Which branch goes first is left aside for now.** "let's ignore, for example, for now, which should happen first based on the dependencies between the two."
+- **Where two patches conflict, the agent states the swap.** "what you should do is force the agent to specify what the commutation of these two would be. In doing so, you allow the agent to provide a correct split between the 2, it then allows an automatic commutation between the 2 to happen now and for the future as well, in case you want to swap back again."
+- **Then onto the branch.** "we bring them all back, all the patches back, we then apply it to the end of X's branch and rebase. Maybe that works."
+- **A worry.** "I'm worried one about the cost of all these like swaps."
+- **One mega patch.** "what rearticulation kind of means is once you pull all the patches back to the start, you can merge them into kind of one mega patch".
+- **Getting it from the megamerge to the branch's head is the hard part.** "You then try to commute it back to A. It's complex. You can't quite commute it back because it's from A, it may diverge and then converge again." (Read here as the head of the branch being committed to.)
+- **Parallel branches.** "two branches, if they're parallel to one another, they don't touch the same lines."
+- **A patch may go back through several children.** "a patch may get like go down a couple branches to get back. Like you apply half of the patch down one child half of the patch down the other, commuting, and that's the correct thing to do".
+- **That trip may be the rebase.** "the commutation you do down the child, like from the children back up to X, X's head, is that not actually doing, answering the question like how you would apply This".
+- **The rule, offered as a question.** "I wonder if that rule is correct: that you've got to kind of split up the patch By the child that touches it, defaulting to just one if it's neither, and then the rebase becomes potentially trivial."
+
+Tested (2026-12-03, jj 0.47.1, a scratch repository). Branch X has two children, C1 and C2, which depend on it; P is parallel to X; the megamerge joins C1, C2 and P. C1 committed a change to line b, C2 to line f, P to line i. X's pending patches change line d (no branch touched it), C1's line and C2's line.
+
+| Step | Result |
+| --- | --- |
+| X's patches are merged into one and moved into X | X's commit is conflicted on C1's and C2's lines. C1 and C2 are each conflicted on the other's line. The megamerge is clean and the files on disk do not change. |
+| The agent states X's side of the two lines on X's own head | X's commit is clean. C1, C2 and the megamerge are conflicted. |
+| Each child's conflict is given its one answer: the megamerge-plus-patch text where that child wrote, X's side elsewhere | Everything is clean and the files on disk are as before. C1's commit now reads "X's side to the final text" for its line, and C2's the same for its line. |
+| The change to line d | Came through by itself along both children. |
+| A patch of X on P's line, with X's side stated | The megamerge is conflicted: X and P are parallel and now both change that line. One has to depend on the other. |
+
+What the test says (agent's reading, proposed, not decided):
+
+- The rule holds. Taking the patch back up through a child is the rebase of that child. The agent states one thing, X's side on X's own head. The child's side is then fixed, because the end text is known: the megamerge plus the patch.
+- No default path is needed for a part no child touched: it passes along every path unchanged.
+- The same holds between two pending patches in the log: once the agent states one side of the swap, the other side is fixed by the text they reach together.
+- A part that touches a parallel branch's committed line cannot be settled by stating a side. It needs a dependency between the two branches, in one direction or the other. That is where the question set aside (which goes first) returns.
+- On the cost of swaps: swaps that need no agent are cheap (jj moved 100 of 200 pending patches in 1.6 s). To keep down the ones an agent must state, merge neighbouring patches of one branch before swapping as well as after, so the agent is asked once for each contested run of lines.
+- Open: a child with several commits on the contested line. Only the child's tip has a known answer; its commits in between would stay conflicted after a rebase. The notes' older idea, a merge at the child's tip, leaves them untouched.
+- Open: nothing in the text says that the side the agent stated is correct, or that X builds with it alone.
 
 The person's own notes on this are in their Obsidian vault and are inputs alongside the old spec. They are read there and not copied here:
 
