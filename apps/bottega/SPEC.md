@@ -1,0 +1,136 @@
+# Bottega — Spec
+
+Bottega is the person's own app for jj Lanes: several coding agents share one jj working copy, each on a lane of a dependency graph, with attribution, review and land. Its command is `bot`. It replaces the Orca plugin and the `ojj` command of the `orca-jj` repository, and is written from scratch in `apps/bottega`.
+
+**Status: skeleton.** This file records what is decided and what is open. The design of each pass is written after the person has discussed it, not before.
+
+## How to read this
+
+- **Decided** entries carry the person's words, quoted as typed or dictated, and the date.
+- **Proposed** entries came from an agent and were not confirmed. They are not decisions.
+- The old design is in [`docs/orca-jj/`](docs/orca-jj/README.md), frozen. It is cited as `orca-jj SPEC §n` for `docs/orca-jj/SPEC.md` and `Cautions n` for the numbered Cautions in `docs/orca-jj/docs/jj-experiment.md`.
+- The conversation behind the decisions below is Claude session `5545c303-73eb-4aa3-a688-860dfb9ca1a1` (2026-12-03). The log's own record is the section "Bottega: a client of our own, written from scratch" in `docs/orca-jj/docs/jj-experiment.md`. An earlier session, `749b68bb-fc31-47d1-81b5-9faef2d7b0c7` (2026-12-02), covers the Electron app and herdr-core.
+
+## Decisions (the person, 2026-12-03)
+
+1. **Name.** The project is Bottega: "we're building a software factory, so some kind of play on the name of factory to me makes sense"; "I like the name Bottega".
+2. **Command.** `bot`: "we can rename also the CLI to BOT as well. I think that's kind of a nice idea. Kind of a plan Bottega, but also on short for robot CLI."
+3. **Place.** `apps/bottega` in the Franklin monorepo: "I don't know if it needs to go into packages, right? I think it's good just to live under the apps package directory for now."
+4. **Agents are terminals** running Claude Code and Codex, not Franklin agents: "Terminals not Franklin agents for now, yes tools could implement some of this behvaiour more cleanly, but the popular coding agents guarantee subscription compatability, maybe we add in the future, but not important".
+5. **The UI is rewritten** on Franklin's shared UI: "I think we will rewrite the ui but we have shared UI".
+6. **Written from scratch, in passes.** Each pass is sifted from the old spec and log, discussed with the person, then built by an orchestration in this repository.
+   - "We will use a series of orchestrations in the franklin repo to do this".
+   - "Roughly I would start to look at the spec and log and sift through ideas, in the first past focusing on just the CLI, then we would discuss implementing that from scratch. then again sift through the problems and discuss agent managmenet layer, then I think the extension based system."
+   - The order stated earlier the same day: "we port the model layer first, then we discuss the agent management layer (to do with keeping terminals and therefore agents alive and managing their lifetime), then to discuss the terminal emulation component, then the ade we want to build and ideally the extension system."
+   - The passes in this spec follow the longer order: the CLI, agent management, terminal emulation, the app, extensions.
+7. **One on-disk format.** `bot` reads and writes the same on-disk format as today's `ojj` from the start: "It should be the same format when we move over immediately, and that if the format ever changes, that's kind of the point at which we get rid of the old design."
+8. **The bar for moving into the app.** "The bar that we're trying to get to is basically to more or less reproduce this, the Orca plugin within a totally empty application." Plus switching between agents, which the plugin leaves to Orca: "how do you jump between different agents? Because at present we don't actually do that within our plugin. We click an agent and it opens up the Orcas agent. We need something akin to that."
+9. **Until then, the work is reviewed in Orca.** "For a while this will take the form of we reviewing and jumping between chat in the orca panel for Franklikn, but then hopefully in the franlkin app at some point."
+10. **GitButler's rules go.** "Franklin and global rules should get rid of, but. Wherever that instruction is, we have to get rid of that. That's step one." The global rules were removed on 2026-12-03 (Cautions 71); this repository's last one was removed with the commit that added this file.
+
+Stated on 2026-12-02, before Bottega had a name, and still standing: "I want ideally a library I can depend on to do some of this work, but own the extension, app and UI layer."
+
+## Open across passes
+
+- **`bot` beside `but`.** GitButler's `but` stays installed, one letter away, in a repository both tools understand. The person has heard the caution and kept `bot`; whether anything guards against the typo is open.
+- **Franklin's GitButler branches.** This repository is still a GitButler workspace with its own branches. Nothing has moved them, and no rule now mentions them.
+- **Whether terminal emulation and the app are passes of their own.** The longer order names them; the shorter one goes from agent management to "the extension based system".
+- **Where each pass's brief lives.** Proposed: the sift of each pass is written into this folder, so the old spec and log stay frozen inputs.
+
+---
+
+## Pass 1. The CLI
+
+`bot`: the model and its command line. The input is orca-jj SPEC Part 1 (§1 to §9) and the log's "Version control" and "Agent orchestration" strands.
+
+_Design: not written. It follows the sift of §1 to §9 and the log, and the discussion with the person._
+
+### Open questions
+
+1. **Keep, drop, decide.** For each of orca-jj SPEC §1 to §9 and each Caution that touches the model: what `bot` keeps, what it drops, and what is still to decide. This is the sift itself.
+2. **What "the same format" covers.** The files under `.jj/orca-jj/`, the lock, the `[orca-jj] base` and megamerge commit markers, the `.jj-lanes/` worktree, environment variables such as `JJ_LANES_BRANCH`, and the hooks' records. Which of these are format, and so fixed, and which are free to rename.
+3. **`bot` and `ojj` in one workspace.** Both will run against the same files, with the Orca plugin still open. Do they share the lock as it is? What is the exit test for this pass: this repository, or orca-jj, worked on with `bot` alone?
+4. **Tests as the definition of done.** Proposed: carry the old tests over, not the old code, since they hold the edge cases the Cautions found. Not confirmed.
+5. **Dependencies.** `bot` and its hooks run in any repository, on every tool call. Proposed: the model and CLI import nothing from Franklin, or `@franklin/lib` at most. Not confirmed.
+6. **Build and install.** `ojj` has no build step; this repository builds with `tsc -b`. How `bot` gets onto PATH, and how a change to `bot` is tried without breaking the agents that are using it.
+7. **Where the code sits in `apps/bottega`.** The model and CLI must not import from the app's UI, so they can move to `packages/` later. The folder and package layout are open.
+8. **The dispatch seam.** `bot agent` has to start an agent. Proposed: this pass defines the interface and pass 2 implements it. What `bot agent` does in the meantime (through Orca, as `ojj agent` does today, or nothing) is open.
+9. **Hooks, skills and the preamble.** Whether the harness hooks belong to this pass (proposed: yes, they are how the registry learns of sessions); who owns the installed hooks and skills while both tools exist; and whether the skill and preamble, which name `ojj`, are rewritten now.
+10. **One code path per verb.** The verb audit is open in the old spec (orca-jj SPEC §9.10): commit, depend, new branch, agent and sync differ between `ojj` and the panel, and GitHub is split between `ojj land` and the panel's Sync and Merge. Proposed: settle each verb once here.
+11. **The "decided or proposed, not built" list** (orca-jj SPEC §9, fifteen items, among them propagation by copies, a stacked-PR flow for graphs, review's two scopes, several agents on one lane and `ojj init` as a setup wizard). Which of them enter this pass, and which wait.
+12. **Unowned lines.** Most uncommitted lines are unowned because agents edit through the shell (Cautions 67). Whether the rewrite changes how attribution is recorded, within the same format.
+13. **The log's own open questions on the model**: hunk ids in commit, a jj workspace per agent for builds, and intents in the base commit's description.
+
+---
+
+## Pass 2. Agent management
+
+Keeping terminals, and so agents, alive, and managing their lifetime.
+
+_Design: not written._
+
+### Open questions
+
+1. **What keeps terminals alive.** herdr-core, tmux in control mode, or a daemon of our own on node-pty. The half-day herdr-core check proposed on 2026-12-02 was not run.
+2. **What herdr-core hands a client.** Raw terminal bytes that a terminal view can draw, or something else. Unverified; it shapes this pass and the next.
+3. **Library or server.** The person wants "a library I can depend on". Keeping terminals alive after the app closes needs a process that outlives it. Where the line falls between what is depended on and what is owned.
+4. **Who wakes an orchestrator.** An orchestrator is awake only while its own background wait runs (Cautions 65, marked serious). Whether the process that owns the terminals and sees turns end takes this over.
+5. **Agents without a terminal** are invisible and cannot be focused, closed or marked seen (Cautions 26, orca-jj SPEC §13.7 and §19.5). What this layer does about agents it did not start.
+6. **What survives a restart.** The processes, the scrollback, the binding of agent to lane, the terminal's size.
+7. **Launching.** Starting each harness with the right environment, prompt and model without Orca (orca-jj SPEC §8.4.4 and §9.11), and what the preamble and `SessionStart` message become.
+8. **Status.** The registry takes agent status from the harness's own hooks. Whether that stays the only source, or this layer adds what it sees.
+9. **The host port** (the log, 2026-12-02): one interface between the worker and its host. Whether it still exists in a from-scratch design, and whether the Orca plugin is ever a second client of this layer.
+
+---
+
+## Pass 3. Terminal emulation
+
+Showing an agent's terminal in the app.
+
+_Design: not written._
+
+### Open questions
+
+1. **Whether this is a pass of its own**, or part of pass 2 or pass 4.
+2. **The terminal view.** xterm.js was assumed in the discussion, not chosen.
+3. **Hidden terminals.** A terminal that is not shown still receives output. Proposed: keep one view per agent alive and hide the rest; replay scrollback only after a restart. Not confirmed.
+4. **Focus and keys** between the canvas and a terminal, which Orca's frames ruled out (orca-jj SPEC §19.1).
+5. **What it is fed.** Depends on pass 2, question 2.
+
+---
+
+## Pass 4. The app
+
+An app that reproduces the Orca plugin in an empty application, and adds switching between agents. The input is orca-jj SPEC Part 2 (§10 to §21).
+
+_Design: not written._
+
+### Open questions
+
+1. **Switching between agents.** Proposed on 2026-12-03, not decided:
+   - a terminal pane beside the canvas that follows the selected agent;
+   - a key for the next agent that needs the person, ranked by state (Stuck, then Needs decision, then Needs review);
+   - showing a terminal marks its turn seen;
+   - later, a jump from a reviewed hunk to the agent that wrote it.
+2. **What "more or less reproduce" leaves out.** Which parts of orca-jj SPEC Part 2 the first app must have, and which wait. This is the sift for this pass.
+3. **The wanted list** (orca-jj SPEC §19): focus follows the Lanes tab, per-agent looks, next file in display order, `]` and `[` follow the selection, agents without a terminal. Which become requirements.
+4. **The shared UI.** What Franklin's shared UI already has, and what Bottega needs that it lacks (a canvas, a diff and review view, a terminal).
+5. **The shell.** Proposed: Electron on `@franklin/electron`, with the proxy library between window and main process. Not confirmed.
+6. **Choosing a workspace.** The plugin binds to Orca's project list (orca-jj SPEC §11). What an app of its own does.
+7. **The seam to extensions.** If extensions come last, lanes may be hard-wired into the shell and retrofitted later. Proposed: fix only the seam early. Not confirmed.
+8. **A place for agents' requests on the board** (the log's open question under "The client").
+
+---
+
+## Pass 5. Extensions
+
+The app's extension system.
+
+_Design: not written._
+
+### Open questions
+
+1. **What an extension is here**, and what it can add: views, commands, verbs, agent kinds.
+2. **Whether lanes is itself an extension** of an otherwise empty app, as the bar's wording ("within a totally empty application") suggests.
+3. **Its relation to Franklin's extension kernel** (`@franklin/extensibility`): built on it, beside it, or separate.
+4. **Order.** The person named it last ("ideally the extension system"). Whether its seam is needed before pass 4 is built (pass 4, question 7).

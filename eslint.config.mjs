@@ -22,6 +22,8 @@ export default tseslint.config(
 			'**/electron.vite.config.ts',
 			'**/out/**',
 			'docs/**',
+			// Frozen copy of orca-jj's spec, log and evidence scripts: read, never edited or linted.
+			'apps/bottega/docs/orca-jj/**',
 		],
 	},
 	{
