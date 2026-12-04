@@ -1,27 +1,37 @@
-import { useContext, useMemo } from 'react';
+import { useMemo, type PropsWithChildren } from 'react';
+import { createDefaultContext } from '@franklin/react';
+import { DENSITY_SIZES } from './defaults.js';
+import type { LayoutProviderProps, LayoutSizes } from './types.js';
 
-import { LayoutContext } from './context.js';
-import type { LayoutProviderProps } from './types.js';
+const ROOT_SIZES: LayoutSizes = {};
+const [LayoutSizeProvider, useLayoutSizes] = createDefaultContext(
+	'LayoutSizes',
+	ROOT_SIZES,
+);
+export { useLayoutSizes };
 
 /**
- * Sets the density that opted-in controls size themselves from. Nested
- * providers inherit the parent's density and class overrides unless they set
- * their own. `classes` overrides are for size and spacing only.
+ * Inherit per-control defaults, apply the density preset, then override
+ * individual families with the supplied sizes.
  */
 export function LayoutProvider({
 	density,
-	classes,
+	sizes,
 	children,
 }: LayoutProviderProps) {
-	const parent = useContext(LayoutContext);
-	const layout = useMemo(
-		() => ({
-			density: density ?? parent.density,
-			classes: { ...parent.classes, ...classes },
-		}),
-		[parent, density, classes],
-	);
-	return (
-		<LayoutContext.Provider value={layout}>{children}</LayoutContext.Provider>
-	);
+	const inherited = useLayoutSizes();
+	const defaults = density ? DENSITY_SIZES[density] : inherited;
+	const value = useMemo(() => {
+		if (!sizes) return defaults;
+		const overrides = Object.entries(sizes).filter(
+			([, size]) => size !== undefined,
+		);
+		return { ...defaults, ...Object.fromEntries(overrides) };
+	}, [defaults, sizes]);
+	return <LayoutSizeProvider value={value}>{children}</LayoutSizeProvider>;
+}
+
+/** Floating surfaces use each control's standalone size. */
+export function LayoutReset({ children }: PropsWithChildren) {
+	return <LayoutSizeProvider value={ROOT_SIZES}>{children}</LayoutSizeProvider>;
 }

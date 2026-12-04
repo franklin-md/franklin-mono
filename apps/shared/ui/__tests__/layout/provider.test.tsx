@@ -1,77 +1,88 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { Copy } from 'lucide-react';
 import { afterEach, describe, expect, it } from 'vitest';
-
-import { LayoutProvider } from '../../src/layout/provider.js';
-import { LayoutReset } from '../../src/layout/reset.js';
-import type { ControlKind } from '../../src/layout/types.js';
-import { useLayoutClass } from '../../src/layout/use-layout-class.js';
-import { buttonSizeClasses } from '../../src/primitives/button.js';
+import { IconButton } from '../../src/components/icon-button.js';
+import { DENSITY_SIZES } from '../../src/layout/defaults.js';
+import { LayoutProvider, LayoutReset } from '../../src/layout/provider.js';
+import { Button } from '../../src/primitives/button.js';
 
 afterEach(cleanup);
 
-function Probe() {
+function Controls() {
 	return (
 		<>
-			<output aria-label="button">{useLayoutClass('button')}</output>
-			<output aria-label="iconButton">{useLayoutClass('iconButton')}</output>
+			<Button className="rounded-full">Save</Button>
+			<IconButton icon={Copy} aria-label="Copy" />
 		</>
 	);
 }
 
-function layoutClass(kind: ControlKind) {
-	return screen.getByRole('status', { name: kind }).textContent;
+function expectControls(buttonHeight: string, iconHeight: string) {
+	const save = screen.getByRole('button', { name: 'Save' });
+	const copy = screen.getByRole('button', { name: 'Copy' });
+	expect(save.classList.contains(buttonHeight)).toBe(true);
+	expect(save.classList.contains('rounded-full')).toBe(true);
+	expect(copy.classList.contains(iconHeight)).toBe(true);
 }
 
 describe('LayoutProvider', () => {
-	it('uses the comfortable Button sizes without a provider', () => {
-		render(<Probe />);
-		expect(layoutClass('button')).toBe(buttonSizeClasses.sm);
-		expect(layoutClass('iconButton')).toBe(buttonSizeClasses['icon-md']);
-	});
-
-	it('uses the compact Button sizes under a compact layout', () => {
-		render(
-			<LayoutProvider density="compact">
-				<Probe />
-			</LayoutProvider>,
-		);
-		expect(layoutClass('button')).toBe(buttonSizeClasses.xs);
-		expect(layoutClass('iconButton')).toBe(buttonSizeClasses['icon-sm']);
-	});
-
-	it('inherits density and overrides per kind in nested providers', () => {
-		render(
-			<LayoutProvider density="compact" classes={{ button: 'h-5 px-1' }}>
-				<LayoutProvider classes={{ iconButton: 'h-10 w-10' }}>
-					<Probe />
-				</LayoutProvider>
-			</LayoutProvider>,
-		);
-		expect(layoutClass('button')).toBe('h-5 px-1');
-		expect(layoutClass('iconButton')).toBe('h-10 w-10');
-	});
-
-	it('lets an inner density replace the parent density but keep its overrides', () => {
-		render(
-			<LayoutProvider density="compact" classes={{ button: 'h-5 px-1' }}>
-				<LayoutProvider density="comfortable">
-					<Probe />
-				</LayoutProvider>
-			</LayoutProvider>,
-		);
-		expect(layoutClass('button')).toBe('h-5 px-1');
-		expect(layoutClass('iconButton')).toBe(buttonSizeClasses['icon-md']);
-	});
-
-	it('ignores every ancestor inside a reset', () => {
-		render(
-			<LayoutProvider density="compact" classes={{ iconButton: 'h-10 w-10' }}>
+	it('leaves standalone sizes to each primitive, including inside a reset', () => {
+		const { rerender } = render(<Controls />);
+		expectControls('h-9', 'h-7');
+		rerender(
+			<LayoutProvider density="comfortable">
 				<LayoutReset>
-					<Probe />
+					<Controls />
 				</LayoutReset>
 			</LayoutProvider>,
 		);
-		expect(layoutClass('button')).toBe(buttonSizeClasses.sm);
-		expect(layoutClass('iconButton')).toBe(buttonSizeClasses['icon-md']);
+		expectControls('h-9', 'h-7');
+	});
+
+	it.each([
+		['compact', 'h-6', 'h-7'],
+		['comfortable', 'h-8', 'h-8'],
+	] as const)(
+		'treats %s as shorthand for its size preset',
+		(density, button, icon) => {
+			const { rerender } = render(
+				<LayoutProvider density={density}>
+					<Controls />
+				</LayoutProvider>,
+			);
+			expectControls(button, icon);
+			rerender(
+				<LayoutProvider sizes={DENSITY_SIZES[density]}>
+					<Controls />
+				</LayoutProvider>,
+			);
+			expectControls(button, icon);
+		},
+	);
+
+	it('overrides individual families and inherits the rest', () => {
+		render(
+			<LayoutProvider density="compact" sizes={{ button: 'lg' }}>
+				<LayoutProvider sizes={{ button: undefined, iconButton: 'xs' }}>
+					<Controls />
+				</LayoutProvider>
+			</LayoutProvider>,
+		);
+		expectControls('h-10', 'h-6');
+	});
+
+	it('lets an inner density replace inherited sizes and an explicit control size win', () => {
+		render(
+			<LayoutProvider sizes={{ button: 'lg', iconButton: 'lg' }}>
+				<LayoutProvider density="comfortable">
+					<Controls />
+					<Button size="xs">Small</Button>
+				</LayoutProvider>
+			</LayoutProvider>,
+		);
+		expectControls('h-8', 'h-8');
+		expect(
+			screen.getByRole('button', { name: 'Small' }).classList.contains('h-6'),
+		).toBe(true);
 	});
 });

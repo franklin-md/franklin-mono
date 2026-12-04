@@ -80,6 +80,17 @@ describe('prompt control sizes', () => {
 		expect(sizeOf('Stop')).toEqual(['h-8', 'w-8']);
 	});
 
+	it('pins explicitly sized Send and Stop buttons in a comfortable layout', () => {
+		render(
+			<LayoutProvider density="comfortable">
+				<PromptSubmitButton size="xs" />
+				<PromptStopButton size="xs" />
+			</LayoutProvider>,
+		);
+		expect(sizeOf('Send')).toEqual(['h-6', 'w-6']);
+		expect(sizeOf('Stop')).toEqual(['h-6', 'w-6']);
+	});
+
 	it('render compact under a compact layout', () => {
 		render(
 			<LayoutProvider density="compact">
@@ -93,7 +104,7 @@ describe('prompt control sizes', () => {
 
 	it('apply a layout override and let the caller className beat it', () => {
 		render(
-			<LayoutProvider density="compact" classes={{ iconButton: 'h-6 w-6' }}>
+			<LayoutProvider density="compact" sizes={{ iconButton: 'xs' }}>
 				<PromptSubmitButton />
 				<PromptStopButton className="h-10 w-10" />
 			</LayoutProvider>,

@@ -11,13 +11,15 @@ export {
 } from './application-context.js';
 
 // layout
-export { LayoutProvider } from './layout/provider.js';
-export { LayoutReset } from './layout/reset.js';
-export { useLayoutClass } from './layout/use-layout-class.js';
+export { DENSITY_SIZES } from './layout/defaults.js';
+export {
+	LayoutProvider,
+	LayoutReset,
+	useLayoutSizes,
+} from './layout/provider.js';
 export type {
-	ControlKind,
 	Density,
-	LayoutClasses,
+	LayoutSizes,
 	LayoutProviderProps,
 } from './layout/types.js';
 

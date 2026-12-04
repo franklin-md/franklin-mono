@@ -1,4 +1,5 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PromptStopButton } from '../../src/conversation/input/prompt-stop-button.js';
@@ -65,5 +66,36 @@ describe('floating content under a compact layout', () => {
 			</LayoutProvider>,
 		);
 		expect(heightOf('Inside')).toEqual(['h-8']);
+	});
+
+	it('forwards the Radix dialog props, handler, classes and ref to slotted popover content', () => {
+		const ref = createRef<HTMLDivElement>();
+		const click = vi.fn();
+		render(
+			<LayoutProvider density="compact">
+				<Popover open>
+					<PopoverTrigger>Open</PopoverTrigger>
+					<PopoverContent
+						asChild
+						aria-label="Tools"
+						onClick={click}
+						className="w-80"
+						ref={ref}
+					>
+						<section className="custom-surface">
+							<PromptStopButton />
+						</section>
+					</PopoverContent>
+				</Popover>
+			</LayoutProvider>,
+		);
+		const content = screen.getByRole('dialog', { name: 'Tools' });
+		expect(content.tagName).toBe('SECTION');
+		expect(ref.current).toBe(content);
+		expect(content.classList.contains('w-80')).toBe(true);
+		expect(content.classList.contains('custom-surface')).toBe(true);
+		fireEvent.click(content);
+		expect(click).toHaveBeenCalledOnce();
+		expect(heightOf('Stop')).toEqual(['h-8']);
 	});
 });

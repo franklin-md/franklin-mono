@@ -14,7 +14,8 @@ import { ForkButton } from '../../src/agent-selector/fork-button.js';
 
 const useAgentsFn = vi.fn<() => AgentsControl>();
 
-vi.mock('@franklin/react', () => ({
+vi.mock('@franklin/react', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@franklin/react')>()),
 	useAgents: () => useAgentsFn(),
 }));
 

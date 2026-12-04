@@ -9,11 +9,13 @@ const runtime = { __marker: 'runtime' as const };
 const useAgent = vi.fn(() => runtime);
 const inspectRuntime = vi.fn<(arg: unknown) => Promise<unknown>>();
 
-vi.mock('@franklin/react', () => ({
+vi.mock('@franklin/react', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@franklin/react')>()),
 	useAgent: () => useAgent(),
 }));
 
-vi.mock('@franklin/agent', () => ({
+vi.mock('@franklin/agent', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@franklin/agent')>()),
 	inspectRuntime: (arg: unknown) => inspectRuntime(arg),
 }));
 

@@ -39,5 +39,4 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// IconButton does not read the layout yet, so it keeps the same size in both rows.
 export const CompactAndComfortable: Story = {};

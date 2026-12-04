@@ -23,7 +23,8 @@ const mocks = vi.hoisted(() => ({
 	reset: vi.fn<() => void>(),
 }));
 
-vi.mock('@franklin/react', () => ({
+vi.mock('@franklin/react', async (importOriginal) => ({
+	...(await importOriginal<typeof import('@franklin/react')>()),
 	Icons: {
 		Claude: ({ className }: { className?: string }) => (
 			<svg className={className} data-testid="claude-icon" />

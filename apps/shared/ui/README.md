@@ -244,10 +244,10 @@ surface does not require TipTap or mentions.
 
 ## Layout density
 
-A layout states its density once, and controls that opt in pick their size from it:
+A layout can choose a shared size preset and override individual control families.
 
 ```tsx
-<LayoutProvider density="compact">
+<LayoutProvider density="compact" sizes={{ iconButton: 'md' }}>
 	<PromptAgentControl
 		send={<PromptSubmitButton />}
 		cancel={<PromptStopButton />}
@@ -255,18 +255,18 @@ A layout states its density once, and controls that opt in pick their size from 
 </LayoutProvider>
 ```
 
-`density` is `'compact'` or `'comfortable'`. Without a provider it is `'comfortable'`, so nothing changes size until a layout opts in. Each density maps a control kind to one of `Button`'s size steps, which stay the single source of truth:
+`density="compact"` is shorthand for `sizes={DENSITY_SIZES.compact}`. Both presets contain the size variants accepted by each primitive.
 
 | Kind         | `compact`        | `comfortable`    |
 | ------------ | ---------------- | ---------------- |
 | `button`     | `xs` (24px)      | `sm` (32px)      |
-| `iconButton` | `icon-sm` (28px) | `icon-md` (32px) |
+| `iconButton` | `sm` (28px) | `md` (32px) |
 
-`classes` replaces a kind's class, for example `classes={{ iconButton: 'h-9 w-9' }}`. Overrides are for size and spacing only; colors and shape stay with the control. Nested providers inherit the parent's density and overrides unless they set their own, and overrides merge per kind.
+Each provider inherits the surrounding sizes, applies its density preset if supplied, then applies its own `sizes` per family. In the example, text buttons inherit `xs` and icon buttons inherit `md`. Layouts choose their own spacing.
 
-Controls opt in with `useLayoutClass(kind)`, ordering their classes as their own look, then the layout class, then the caller's `className`, so a caller can still size one instance. `Button` itself does not read the layout. `PromptSubmitButton` and `PromptStopButton` opt in; `IconButton` stays at `icon-sm`.
+An explicit `size` wins over the inherited variant. For example, `<PromptStopButton size="xs" />` renders a 24px square under either preset. Without a size from either source, each control uses its standalone default. A plain icon button is 28px, and Send and Stop are 32px. A control owns its glyph, shape and styling.
 
-React context reaches through portals, so `PopoverContent` and `DialogContent` wrap their children in `LayoutReset`: floating surfaces keep the default sizes whatever layout opened them. Wrap other portal content in `LayoutReset` yourself.
+React context reaches through portals. `PopoverContent` and `DialogContent` reset inherited sizes so their controls use standalone defaults. Wrap other portal content in `LayoutReset` for the same behavior.
 
 ## Composing a compact popover
 
