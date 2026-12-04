@@ -1,4 +1,4 @@
-import { diffArrays } from 'diff';
+import { diffLines } from 'diff';
 
 import { text, toContent } from './content.js';
 import { contentEquals } from './equal.js';
@@ -37,26 +37,29 @@ function diffContent(path: string, before: Content, after: Content): Patch[] {
 function diffText(path: string, before: string, after: string): Hunk[] {
 	const hunks: Hunk[] = [];
 	let line = 1;
-	let old: string[] = [];
-	let added: string[] = [];
-	const finishHunk = () => {
-		if (old.length > 0 || added.length > 0) {
+	let old = '';
+	let added = '';
+	let addedLines = 0;
+	function finishHunk() {
+		if (old || added) {
 			hunks.push(hunk(path, line, old, added));
-			line += added.length;
-			old = [];
-			added = [];
+			line += addedLines;
+			old = '';
+			added = '';
+			addedLines = 0;
 		}
-	};
-	// diffArrays returns runs of removed, added, or unchanged lines. Unchanged
-	// runs have neither flag and separate adjacent edits into distinct hunks.
-	for (const change of diffArrays(before.split('\n'), after.split('\n'))) {
+	}
+	// diffLines preserves each run's line endings. Unchanged runs have neither
+	// flag and separate adjacent edits into distinct hunks.
+	for (const change of diffLines(before, after)) {
 		if (change.removed) {
-			old.push(...change.value);
+			old += change.value;
 		} else if (change.added) {
-			added.push(...change.value);
+			added += change.value;
+			addedLines += change.count;
 		} else {
 			finishHunk();
-			line += change.value.length;
+			line += change.count;
 		}
 	}
 	finishHunk();

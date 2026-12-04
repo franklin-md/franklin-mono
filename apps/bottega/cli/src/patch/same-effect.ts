@@ -9,7 +9,7 @@ export function sameEffect(
 ): boolean {
 	const paths = new Set([...a, ...b].map((patch) => patch.path));
 	if (paths.size > 1) {
-		// Patches on different paths always swap, so a stated swap is on one path.
+		// A single file's contents cannot establish equivalence across paths.
 		throw new Error(
 			`sameEffect takes the patches of one path, got ${[...paths].join(', ')}`,
 		);

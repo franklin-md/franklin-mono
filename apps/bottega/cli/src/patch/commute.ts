@@ -3,13 +3,14 @@ import type { Commuted, Hunk, Patch } from './types.js';
 
 const conflict: Commuted = { kind: 'conflict' };
 
-// Darcs's rule (darcs 2.18.5, `Darcs.Patch.Prim.V1.Commute`): patches on
-// different files always swap and neither changes (`commuteFiledir`); on one
-// file only two hunks can swap (`commuteFP`), and an added or removed file or
-// a binary change swaps with nothing on its own file. Darcs also swaps an
-// empty hunk with anything; a hunk here is never empty.
+// Darcs 2.18.5, Darcs.Patch.Prim.V1.Commute: only hunks can swap on one
+// file. Bottega represents directories implicitly, so replacing a file with
+// one of its descendants also imposes an order.
 export function commutePatches(p: Patch, q: Patch): Commuted {
 	if (p.path !== q.path) {
+		if (p.path.startsWith(q.path + '/') || q.path.startsWith(p.path + '/')) {
+			return conflict;
+		}
 		return { kind: 'swapped', q, p };
 	}
 	if (p.kind === 'hunk' && q.kind === 'hunk') {
@@ -25,10 +26,10 @@ export function commutePatches(p: Patch, q: Patch): Commuted {
 // next to another hunk could not say which side of it its lines belong on.
 // Overlapping hunks never swap.
 function commuteHunks(p: Hunk, q: Hunk): Commuted {
-	const pOld = p.old.length;
-	const pNew = p.new.length;
-	const qOld = q.old.length;
-	const qNew = q.new.length;
+	const pOld = lineCount(p.old);
+	const pNew = lineCount(p.new);
+	const qOld = lineCount(q.old);
+	const qNew = lineCount(q.new);
 	const replacements = pOld > 0 && pNew > 0 && qOld > 0 && qNew > 0;
 	if (p.line + pNew < q.line || (replacements && p.line + pNew === q.line)) {
 		// q lies below p: it moves up by what p added.
@@ -39,6 +40,17 @@ function commuteHunks(p: Hunk, q: Hunk): Commuted {
 		return swapped(q, q.line, p, p.line + qNew - qOld);
 	}
 	return conflict;
+}
+
+function lineCount(fragment: string): number {
+	let count = 0;
+	for (let start = 0; start < fragment.length; ) {
+		count++;
+		const newline = fragment.indexOf('\n', start);
+		if (newline === -1) break;
+		start = newline + 1;
+	}
+	return count;
 }
 
 function swapped(q: Hunk, qLine: number, p: Hunk, pLine: number): Commuted {

@@ -1,11 +1,11 @@
-import { toContent } from './content.js';
+import { snapshotContent, toContent } from './content.js';
 import type { AddFile, Binary, ContentInput, Hunk, RmFile } from './types.js';
 
 export function hunk(
 	path: string,
 	line: number,
-	old: readonly string[],
-	added: readonly string[],
+	old: string,
+	added: string,
 ): Hunk {
 	return { kind: 'hunk', path, line, old, new: added };
 }
@@ -26,7 +26,7 @@ export function binary(
 	return {
 		kind: 'binary',
 		path,
-		old: toContent(old),
-		new: toContent(replacement),
+		old: snapshotContent(toContent(old)),
+		new: snapshotContent(toContent(replacement)),
 	};
 }

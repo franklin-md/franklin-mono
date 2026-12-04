@@ -21,17 +21,16 @@ export type Content = TextContent | RawContent;
 export type ContentInput = Content | string;
 
 /**
- * At `line`, counted from 1 as in Darcs, the lines `old` are replaced by the
- * lines `new`. A text is split at each newline, so a text that ends with a
- * newline has an empty last line. A hunk is never empty, and `old` and `new`
- * share no first or last line.
+ * Replaces the literal text `old` at the start of a one-based line with
+ * `new`. Each fragment includes its line endings. An empty fragment spans
+ * zero lines, and only the final line of a file can be unterminated.
  */
 export type Hunk = {
 	readonly kind: 'hunk';
 	readonly path: string;
 	readonly line: number;
-	readonly old: readonly string[];
-	readonly new: readonly string[];
+	readonly old: string;
+	readonly new: string;
 };
 
 /** Creates an empty file. A file's text arrives as a hunk after it. */
@@ -61,7 +60,7 @@ export type Applied = {
 	readonly content: Content | undefined;
 };
 
-/** The patch does not fit: its old lines or old content are not there. */
+/** The file state, source text or line boundaries do not fit the patch. */
 export type Refused = {
 	readonly applies: false;
 };

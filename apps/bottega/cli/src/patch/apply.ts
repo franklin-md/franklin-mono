@@ -1,4 +1,4 @@
-import { text, toContent } from './content.js';
+import { snapshotContent, text, toContent } from './content.js';
 import { contentEquals } from './equal.js';
 import type {
 	ApplyResult,
@@ -32,7 +32,7 @@ export function applyPatch(
 				: refused;
 		case 'binary':
 			return content !== undefined && contentEquals(content, patch.old)
-				? applied(patch.new)
+				? applied(snapshotContent(patch.new))
 				: refused;
 	}
 }
@@ -57,18 +57,37 @@ function applyHunk(content: Content | undefined, hunk: Hunk): ApplyResult {
 	if (content?.kind !== 'text') {
 		return refused;
 	}
-	const lines = content.text.split('\n');
-	const start = hunk.line - 1;
+	const source = content.text;
+	const start = lineStart(source, hunk.line);
+	const end = start + hunk.old.length;
 	const compatible =
-		// The source range must fit within the file. An insertion may start at the end.
-		Number.isInteger(start) &&
+		// The requested line must exist and the source must match there exactly.
 		start >= 0 &&
-		start + hunk.old.length <= lines.length &&
-		// Every old line must match the source line at the same position.
-		hunk.old.every((line, index) => lines[start + index] === line);
+		source.startsWith(hunk.old, start) &&
+		// Any untouched suffix must still start on a line boundary after undo or redo.
+		(end === source.length ||
+			(endsAtBoundary(hunk.old) && endsAtBoundary(hunk.new)));
 	if (!compatible) {
 		return refused;
 	}
-	lines.splice(start, hunk.old.length, ...hunk.new);
-	return applied(text(lines.join('\n')));
+	return applied(text(source.slice(0, start) + hunk.new + source.slice(end)));
+}
+
+function endsAtBoundary(fragment: string): boolean {
+	return fragment === '' || fragment.endsWith('\n');
+}
+
+function lineStart(source: string, line: number): number {
+	if (!Number.isSafeInteger(line) || line < 1) {
+		return -1;
+	}
+	let start = 0;
+	for (let current = 1; current < line; current++) {
+		const newline = source.indexOf('\n', start);
+		if (newline === -1) {
+			return -1;
+		}
+		start = newline + 1;
+	}
+	return start;
 }

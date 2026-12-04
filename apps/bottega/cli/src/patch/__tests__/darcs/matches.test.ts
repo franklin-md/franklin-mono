@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createPatchClient } from '../../client.js';
 import { hunk } from '../../patch.js';
 import type { Commuted, Hunk } from '../../types.js';
-import { path } from '../generators.js';
+import { joinTerminatedLines, path } from '../generators.js';
 import type { DarcsCase, DarcsHunk } from './cases.js';
 import { readDarcsCases } from './cases.js';
 
@@ -15,7 +15,12 @@ const patches = createPatchClient();
 const { header, cases } = readDarcsCases();
 
 function fromDarcs(darcs: DarcsHunk): Hunk {
-	return hunk(path, darcs.line, darcs.old, darcs.new);
+	return hunk(
+		path,
+		darcs.line,
+		joinTerminatedLines(darcs.old),
+		joinTerminatedLines(darcs.new),
+	);
 }
 
 function expected(darcs: DarcsCase['darcs']): Commuted {

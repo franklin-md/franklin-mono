@@ -15,7 +15,7 @@ export type Edits = {
 };
 
 /** A text of the given lines, each ending with a newline. */
-function joinTerminatedLines(lines: readonly string[]): string {
+export function joinTerminatedLines(lines: readonly string[]): string {
 	return lines.map((line) => `${line}\n`).join('');
 }
 
@@ -43,36 +43,36 @@ function hunksOn(
 	if (name === undefined) {
 		return fc.constant([]);
 	}
-	return hunkOn(lines, name).chain((hunk) => {
-		const after = [...lines];
-		after.splice(hunk.line - 1, hunk.old.length, ...hunk.new);
-		return hunksOn(after, rest).map((more) => [hunk, ...more]);
-	});
-}
-
-// The text's last line, the empty one after the final newline, is never
-// touched, so every text keeps its final newline.
-function hunkOn(lines: readonly string[], name: string): fc.Arbitrary<Hunk> {
-	return fc.integer({ min: 0, max: lines.length }).chain((start) =>
+	const nextEdit = fc.integer({ min: 0, max: lines.length }).chain((start) =>
 		fc
 			.tuple(
 				fc.integer({ min: 0, max: lines.length - start }),
 				fc.integer({ min: 0, max: 3 }),
 			)
 			.filter(([removed, added]) => removed + added > 0)
-			.map(([removed, added]) =>
-				hunk(
+			.map(([removed, added]) => {
+				const after = [...lines];
+				const inserted = Array.from(
+					{ length: added },
+					(_, i) => `${name}${i + 1}`,
+				);
+				const deleted = after.splice(start, removed, ...inserted);
+				const edit = hunk(
 					path,
 					start + 1,
-					lines.slice(start, start + removed),
-					Array.from({ length: added }, (_, index) => `${name}${index + 1}`),
-				),
-			),
+					joinTerminatedLines(deleted),
+					joinTerminatedLines(inserted),
+				);
+				return { edit, after };
+			}),
+	);
+	return nextEdit.chain(({ edit, after }) =>
+		hunksOn(after, rest).map((more) => [edit, ...more]),
 	);
 }
 
 /** Any text, repeated lines and a missing final newline included. */
-const anyText: fc.Arbitrary<string> = fc
+export const anyText: fc.Arbitrary<string> = fc
 	.array(fc.constantFrom('a', 'b', 'c', '', '\r'), { maxLength: 12 })
 	.map((lines) => lines.join('\n'));
 
