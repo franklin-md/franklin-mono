@@ -26,6 +26,7 @@ These rules add to the repository's `AGENTS.md` and to `apps/AGENTS.md`. Read [`
 - Cite the old material by section or number (`orca-jj SPEC §7.3`, `Cautions 65`) instead of copying it.
 - Each pass is sifted from the old spec and log, discussed with the person, then built. Do not start building a pass until the person says it is ready.
 - The spec is changed on the lane `bottega` only, which holds this folder's spec and no code (the person, 2026-12-04): "if you want to change this spec at all, and in the other branches you have to change them, then the agent has to just switch to the Bottega branch, make the change there, and switch back." So from another lane: commit your own lines, `ojj switch bottega`, change the spec and commit it, then `ojj switch` back.
+- While you are on `bottega`, commit only your spec file, by hunk id (`ojj hunks`, then `ojj commit -m "…" <hunk-id>…`), and never a hunk in another file. On 2026-12-04 a commit on `bottega` took another lane's unowned lines in the root `package.json`, `tsconfig.json`, `vitest.config.ts` and `package-lock.json`. Lines written by a script or by `npm install` are unowned: commit yours to your own lane, by hunk id, as soon as they exist.
 
 ## Code
 
