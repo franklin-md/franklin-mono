@@ -2,6 +2,8 @@
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as FranklinAgent from '@franklin/agent';
+import type * as FranklinReact from '@franklin/react';
 
 import { InspectDumpButton } from '../../src/components/inspect-dump-button.js';
 
@@ -10,12 +12,12 @@ const useAgent = vi.fn(() => runtime);
 const inspectRuntime = vi.fn<(arg: unknown) => Promise<unknown>>();
 
 vi.mock('@franklin/react', async (importOriginal) => ({
-	...(await importOriginal<typeof import('@franklin/react')>()),
+	...(await importOriginal<typeof FranklinReact>()),
 	useAgent: () => useAgent(),
 }));
 
 vi.mock('@franklin/agent', async (importOriginal) => ({
-	...(await importOriginal<typeof import('@franklin/agent')>()),
+	...(await importOriginal<typeof FranklinAgent>()),
 	inspectRuntime: (arg: unknown) => inspectRuntime(arg),
 }));
 

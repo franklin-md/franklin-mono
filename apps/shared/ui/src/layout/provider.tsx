@@ -23,9 +23,9 @@ export function LayoutProvider({
 	const defaults = density ? DENSITY_SIZES[density] : inherited;
 	const value = useMemo(() => {
 		if (!sizes) return defaults;
-		const overrides = Object.entries(sizes).filter(
-			([, size]) => size !== undefined,
-		);
+		const overrides = Object.entries<LayoutSizes[keyof LayoutSizes]>(
+			sizes,
+		).filter(([, size]) => size !== undefined);
 		return { ...defaults, ...Object.fromEntries(overrides) };
 	}, [defaults, sizes]);
 	return <LayoutSizeProvider value={value}>{children}</LayoutSizeProvider>;

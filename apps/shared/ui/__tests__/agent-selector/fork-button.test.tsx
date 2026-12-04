@@ -7,15 +7,15 @@ import {
 	screen,
 	waitFor,
 } from '@testing-library/react';
-import type { AgentsControl } from '@franklin/react';
+import type * as FranklinReact from '@franklin/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ForkButton } from '../../src/agent-selector/fork-button.js';
 
-const useAgentsFn = vi.fn<() => AgentsControl>();
+const useAgentsFn = vi.fn<() => FranklinReact.AgentsControl>();
 
 vi.mock('@franklin/react', async (importOriginal) => ({
-	...(await importOriginal<typeof import('@franklin/react')>()),
+	...(await importOriginal<typeof FranklinReact>()),
 	useAgents: () => useAgentsFn(),
 }));
 
@@ -25,10 +25,10 @@ function CustomIcon({ className }: { className?: string }) {
 
 function setAgentsMock({
 	activeSessionId,
-	create = vi.fn<AgentsControl['create']>(),
+	create = vi.fn<FranklinReact.AgentsControl['create']>(),
 }: {
 	activeSessionId: string | null;
-	create?: AgentsControl['create'];
+	create?: FranklinReact.AgentsControl['create'];
 }) {
 	useAgentsFn.mockReturnValue({
 		sessions: [],
@@ -62,8 +62,10 @@ describe('ForkButton', () => {
 		const session = {
 			details: { id: 'forked-session', visibility: 'visible' },
 			runtime: {},
-		} as Awaited<ReturnType<AgentsControl['create']>>;
-		const create = vi.fn<AgentsControl['create']>().mockResolvedValue(session);
+		} as Awaited<ReturnType<FranklinReact.AgentsControl['create']>>;
+		const create = vi
+			.fn<FranklinReact.AgentsControl['create']>()
+			.mockResolvedValue(session);
 		const onCreated = vi.fn();
 		setAgentsMock({ activeSessionId: 'active-session', create });
 
@@ -83,7 +85,7 @@ describe('ForkButton', () => {
 	});
 
 	it('does not call create when clicked in a disabled state', () => {
-		const create = vi.fn<AgentsControl['create']>();
+		const create = vi.fn<FranklinReact.AgentsControl['create']>();
 		setAgentsMock({ activeSessionId: null, create });
 
 		render(<ForkButton />);
