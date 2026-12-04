@@ -11,6 +11,7 @@
 		{ "path": "./packages/ui/react" },
 		{ "path": "./apps/demo" },
 		{ "path": "./apps/obsidian" },
-		{ "path": "./apps/shared/ui" }
+		{ "path": "./apps/shared/ui" },
+		{ "path": "./apps/bottega/cli" }
 	]
 }
