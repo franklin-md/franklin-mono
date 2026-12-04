@@ -1,6 +1,6 @@
 # `bot-harness`: brief
 
-It depends on `bot-scaffold`; `bot-jj` depends on it, and through `bot-jj` so do `bot-init`, `bot-attribution`, `bot-commit` and `bot-sync`. The plan of lanes is in [`../cli.md`](../cli.md), "Building this pass: the lanes".
+It depends on `main`; it depended on `bot-scaffold` until that landed as #342. `bot-jj` and `bot-log` depend on it, and through them so do `bot-init`, `bot-attribution`, `bot-commit` and `bot-sync`. The plan of lanes is in [`../cli.md`](../cli.md), "Building this pass: the lanes".
 
 Status: discussed with the person on 2026-12-04, and built the same day on lane `bot-harness`. What the person said is quoted.
 
@@ -38,6 +38,13 @@ In this lane's terminal and on the discussion page, 2026-12-04. The page is <htt
 - **What this lane builds.** "This line [lane] doesn't really build much at all. I think maybe scratch result. The starting point for a client type, but then a comment that says that it grows over time. We haven't quite figured out exactly everything that's part of it."
 - **Ready to build, and assertions wait for the client.** "This is good for what we're going to do on this lane. When we get on to building out the client, we'll figure out, I think, then how we make assertions." So this lane keeps no list of scenarios.
 - **jj: a check of the client's requirements, and tests skip without it.** "I think for JJ installed, like the idea is that we should bundle up Jiu Jitsu into the CLI so that it always has it. Or maybe like the init step always ensures that it's downloaded. For now, we can have a like a predicate that checks to see if all the requirements of the client are, are good, such as that it has jujitsu, and then skips all tests that aren't that do not have that requirement for now."
+
+In the review of the built lane, 2026-12-04, as comments on the agent's list of issues in Plannotator:
+
+- **jj is bound to one folder and environment, and a scratch is disposable.** Marked "Looks good": `createJj(cwd, env)` in `src/jj/`, `BotClient` back to `{ folder }`, and `Scratch = BotClient & AsyncDisposable & { jj }`.
+- **One message for each jj failure.** Marked "Looks good": `describeJjFailure` in `src/jj/`.
+- **Two codes for jj that cannot run.** "we should have a code for "no jj" and a code for "jj not setup in workspace"".
+- **The scratch configuration stays simple.** On a proposal to also shut out git's own settings with a fixed environment: "This feels wrong on windows for example...", then "I dont really follow issue 2, I pref something ulta simple which is what i think we had to define the jj config right?" So `scratch` only sets its own `JJ_CONFIG`. jj still applies git's global ignore list in a scratch repository.
 
 ## Proposed
 
@@ -81,13 +88,16 @@ export type BotClient = {
 
 ### As built (2026-12-04)
 
-- `src/result/`, `src/client/`, `src/jj/` and `src/scratch/`, as above. The client also carries `env`, the environment jj runs with, because a scratch client must make every later jj call read the scratch configuration.
+- `src/utils/result.ts` holds `Result`, `ok` and `err` together, at the person's request (the lane's intent, 2026-12-04), in place of `src/result/`. Then `src/client/`, `src/jj/` and `src/scratch/`, as above.
+- After the review: `BotClient` is `{ folder }`, as proposed. `createJj(folder, env)` in `src/jj/create.ts` binds the folder and environment once around `runJj`. A scratch is `BotClient & AsyncDisposable & { jj }`: a test writes `await using bot = await scratch(…)`, which deletes the temp folder even when an assertion fails, and calls `bot.jj(args)`.
+- `runJj` fails with `no-jj` (jj is not on the PATH), `no-workspace` (the folder is missing, or holds no jj repository: jj 0.47.1 exits 1 with "There is no jj repo in") or `failed`. `describeJjFailure` in `src/jj/describe.ts` gives one message for each.
 - `checkRequirements()` in `src/client/requirements.ts` returns `ok` with jj's version, or `err` naming what is missing. Test files that need jj skip with `describe.skipIf(!requirements.ok)`.
 - Checked: 10 tests pass with jj 0.47.1; with jj hidden from the PATH they skip. The package builds with `tsc -b`, lint and Prettier are clean on the new files, and the package's 63 tests pass (one skipped, not this lane's). The repository's full `npm run build` fails in `apps/shared/ui` (`prompt-submit-button.tsx`), which is another lane's code.
+- Checked after the review: the package's 67 tests pass with jj 0.47.1 (one skipped, not this lane's), it builds with `tsc -b`, and lint and Prettier are clean on this lane's files.
 
 ### Done when
 
-- `scratch()` gives a client whose folder holds a jj repository, with the given files on `main`. `remove()` deletes the folder.
+- `scratch()` gives a client whose folder holds a jj repository, with the given files on `main`. Disposing it (`await using`) deletes the folder.
 - jj there reads only the harness's configuration: a test checks the author of `main`.
 - `Result`, `ok` and `err` exist, with tests.
 - `BotClient` exists with the comment above.
@@ -95,10 +105,15 @@ export type BotClient = {
 
 ## Open, for the person
 
-Nothing is open for this lane. A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided").
+A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided"). Open from the review, proposed by the agent and not yet discussed: `scratch` leaves its temp folder behind when writing a file throws, since it cleans up only when jj fails.
 
 For other lanes, noted here:
 
 - With this scope the harness needs no patch code, so the question of `bot-harness` depending on `bot-patch` goes away. It returns for whichever lane first needs both.
 - The agent's reading: recording patches for a branch by hand is part of the client, so it belongs in `bot-log`, and `bot-attribution` keeps the hooks and agents that call it. Not yet agreed.
 - The shape of a commit in several steps, and whether sync is a client method or a sequence of jj commands, belong to the briefs of `bot-commit` and `bot-sync`.
+- From the review, for `bot-jj`, not discussed:
+  - `runJj` returns stdout only, as UTF-8. jj's warnings on stderr are dropped when it succeeds, and binary output of `jj file show` is corrupted.
+  - `Result` has no helper to unwrap it in a test.
+  - jj takes `--config` anywhere in its arguments, so names and revsets passed to it need `--` and checks.
+  - No minimum jj version is checked.
