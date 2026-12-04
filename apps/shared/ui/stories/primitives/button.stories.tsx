@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { Button } from '../../src/primitives/button.js';
+import { Button, type ButtonSize } from '../../src/primitives/button.js';
 
 const meta = {
 	title: 'Primitives/Button',
@@ -24,7 +24,7 @@ const meta = {
 		},
 		size: {
 			control: 'select',
-			options: ['default', 'sm', 'xs', 'lg', 'icon'],
+			options: ['xs', 'sm', 'default', 'lg'] satisfies ButtonSize[],
 		},
 	},
 } satisfies Meta<typeof Button>;
@@ -45,12 +45,5 @@ export const Outline: Story = {
 	args: {
 		children: 'Open settings',
 		variant: 'outline',
-	},
-};
-
-export const Icon: Story = {
-	args: {
-		children: 'K',
-		size: 'icon',
 	},
 };
