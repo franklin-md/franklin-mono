@@ -21,6 +21,10 @@ All from [`../cli.md`](../cli.md), dictated by the person on 2026-12-04.
 - **`ojj` keeps running.** "the expectation is that while we're working on this, OJJ should continue to run". So the harness never runs jj in this repository, only in its own temp folders.
 - **The invariants it has to check** are the three of "The direction" (2026-12-03): committing leaves the megamerge plus the log as it was; the committed patch leaves the log and the megamerge reads as the patch's result; "there are no conflicts in our graph".
 
+In this lane's terminal, 2026-12-04 (dictated):
+
+- **Real jj.** "Yeah, I would want the real JJ". This settles open point 1. The person then asked to discuss "the shape of this harness, how it relates to the work done in the patch, the API", starting from a page the agent made: <https://claude.ai/artifact/6QsP4C5uMxykMydU65YhBL> ("Bot harness shape", private to the person). The page adds open points 8 to 11 below.
+
 Not said by the person: the plan's line "the harness grows with the lanes. Its first pass asserts what needs only jj" is the agent's proposal. The person answered the plan as a whole ("I think that makes sense"), not this line.
 
 ## Proposed
@@ -126,10 +130,14 @@ it('A and B conflict', () => {
 
 ## Open, for the person
 
-1. **Real jj, or an imitation.** Proposed: real jj only. A jj command takes 0.02 to 0.08 s on this machine, and an imitation would be a second place where jj's merge rules have to be right. The alternative is a small in-memory model of commits and merges for the fastest tests. The orchestrator assumed real jj; the person has not said yes.
+1. **Real jj, or an imitation.** Settled on 2026-12-04: real jj (see "Decided"). Measured by the agent the same day, jj 0.47.1 in a temp folder: the note's running example takes 0.55 s to build (16 jj commands), one commit on a branch and one edit on disk 0.25 s, reading conflicts, megamerge and disk 0.04 s.
 2. **What the first pass asserts.** Proposed: no conflicts, and "disk equals megamerge when nothing is pending"; the log's check comes with `bot-log` and the commit rule with `bot-commit`, each added to this harness by that lane. The alternative is to hold the harness back until the log exists.
 3. **Who draws the graph.** Proposed: the harness draws it with plain jj now, in the plain shape above, and switches to `bot`'s own commands for setting up a scenario once `bot-init` has them; the plain-jj way stays for the tests of `bot-jj` itself. The alternative is to wait for `bot-jj`, which leaves `bot-jj` with nothing to test against.
 4. **Who runs jj.** The plan says `bot-jj` is "the only code that runs jj", but the harness comes first and has to run it. Proposed: the harness has one small function that runs jj, and the brief of `bot-jj` says whether that function moves into `bot-jj` and the harness uses it from there. The alternative is to swap the two lanes' order.
 5. **Where the list of scenarios lives.** Proposed: in the tests, as `it.todo` until written. The alternative is a table in this brief that is ticked off by hand, which can fall behind the tests.
 6. **A machine without jj.** Proposed: the harness's tests are skipped with one clear line when `jj` is not found, and fail if it is older than 0.47.1, the version the trials ran on. The alternative is to fail, which breaks the repository's test run anywhere jj is not installed, such as CI.
 7. **Expected results for the note's scenarios.** The note states them for Logit's tip merge, not for this design. Proposed: each stays a todo until the lane that owns it states the expected result in its brief and the person agrees. The harness lane writes only "A and B conflict" and the committed half of the running example.
+8. **The harness depends on `bot-patch`.** Proposed: yes. Then the harness reads files as the patch lane's `Content`, an edit made through the harness returns its patches from `diff`, and `bot-jj`, which "puts a patch on a head and rebases", can see the patch code; as the lanes are wired today it cannot. The alternative is no dependency: the harness hands out bytes, and patch and harness first meet at `bot-attribution`. Changing the dependency is the person's to do or to ask for.
+9. **jj as a second check of the swap rule.** Proposed: where `commute` says two patches swap, check that jj moves one commit under the other with no conflict and the same files; the known disagreement is lines side by side, which Darcs swaps and jj marks as a conflict. In this lane if 8 is yes, run live, 30 random cases by default (about 0.35 s a case). The alternative is to leave it to `bot-commit`.
+10. **The shape of the API.** Proposed: an object to set up and act (`scratch`, `commitOn`, `write`, `line`, `megamerge`, `disk`, `conflicts`, `render`, `jj`); the checks as separate functions, one per file, so later lanes add theirs as new files; expected results also as a plain-text render of the graph compared inline; synchronous calls. `commitOn` makes a commit through plain jj to set the scene and is not `bot commit`. The alternative is scenarios as data (`{ graph, steps, expect }`) run by one runner.
+11. **When the invariants are checked.** Proposed: at the end of every test, automatically; a test that ends with a conflict on purpose names the commits. The alternative is that each test calls the checks itself.
