@@ -24,6 +24,7 @@ All from [`../cli.md`](../cli.md), dictated by the person on 2026-12-04.
 In this lane's terminal, 2026-12-04 (dictated):
 
 - **Real jj.** "Yeah, I would want the real JJ". This settles open point 1. The person then asked to discuss "the shape of this harness, how it relates to the work done in the patch, the API", starting from a page the agent made: <https://claude.ai/artifact/6QsP4C5uMxykMydU65YhBL> ("Bot harness shape", private to the person). The page adds open points 8 to 11 below.
+- **The patch code tests itself; the harness tests what needs jj.** A comment on the page's section of that title: "Yes". The section ends with the agent's pick that `bot-harness` depends on `bot-patch` (open point 8). The agent reads the comment as agreement with the section; whether it also asks for the dependency to be set is put to the person.
 
 Not said by the person: the plan's line "the harness grows with the lanes. Its first pass asserts what needs only jj" is the agent's proposal. The person answered the plan as a whole ("I think that makes sense"), not this line.
 
