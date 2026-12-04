@@ -2,8 +2,8 @@ import { tmpdir } from 'node:os';
 
 import { runJj } from '../jj/run.js';
 import type { JjEnv } from '../jj/types.js';
-import { err, ok } from '../result/factory.js';
-import type { Result } from '../result/types.js';
+import { err, ok } from '../utils/result.js';
+import type { Result } from '../utils/result.js';
 import type { MissingRequirement, Requirements } from './types.js';
 
 // Whether this machine has what the client needs: for now only jj. Tests that

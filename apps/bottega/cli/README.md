@@ -13,7 +13,7 @@ src/
   run.ts           builds the command tree from the list, parses, returns an exit code
   subsystem/       types.ts: what a subsystem is
   error.ts         BotError: a message and an exit code
-  result/          Result: { ok, value } or { ok, error }, what the client returns
+  utils/result.ts  Result and its ok and err factories
   client/          BotClient, the jj graph plus the patch log; checkRequirements
   jj/              runJj, the one place that starts jj
   scratch/         scratch(): a jj repository in a temp folder with a client on it

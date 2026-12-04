@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 
-import { err, ok } from '../result/factory.js';
-import type { Result } from '../result/types.js';
+import { err, ok } from '../utils/result.js';
+import type { Result } from '../utils/result.js';
 import type { JjEnv, JjFailure } from './types.js';
 
 // The one place that starts jj, for now. The lane `bot-jj` is planned as "the
