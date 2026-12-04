@@ -606,6 +606,28 @@ Open, for this discussion:
 9. **What else must hold before a hunk can be committed,** beyond being attributed to one branch.
 10. **Nothing checks a branch on its own.** A hunk committed to the wrong branch is not noticed while the workspace builds (the person's worry in their notes; Cautions 39).
 
+## Unowned lines and rules for shell calls (the person, 2026-12-04)
+
+Dictated after the incident recorded under open question 12, where one lane's commit took another lane's unowned lines.
+
+- **Commit takes no unowned line.** "Okay, commit should not take unowned lines."
+- **Claiming unowned lines comes later.** "There probably needs to be a process later on in which anything which is unowned can be claimed during a commit process." How has not been discussed.
+- **Edit calls are the easy case; shell calls are not.** "The attribution rules to do with the hooks: we said that there is like definite, like easy cases of edit file, but anything that it uses shell, it may get a bit more complicated."
+- **A plain text file of rules in each repository.** "I almost think that you want to have a kind of plain text file that is on a per-repo basis that can be amended by agents or by the user that basically gives cases for when." A rule matches a command and names who owns what it changed: "if you see, I don't know, like an awk file, for example, so like it'll be a particular regex string, then you assign it to this category, which is either the agent owns it or it's the last line owner wins, or it's unowned."
+  - So three outcomes: the agent that ran the command owns the change, the line's last owner keeps it, or it is unowned.
+  - The syntax is not chosen: "we kind of figure out the syntax later."
+  - Why a file: "that basically allows for like cases which are not, we don't discover and are upfront, and are maybe language specific or project specific, or you even potentially user specific, to get have rules associated with it".
+- **`bot init` sets it up.** "one of the steps in our bot init wizard will be to have the user's agents basically set that up if it's not already, it doesn't already exist."
+- **To raise again when those lanes start.** The person: "make sure that when we actually go onto it, it's kind of mentioned again."
+  - `bot-commit`: commit takes no unowned line; a way to claim unowned lines during commit.
+  - `bot-attribution`: the rules file, its syntax, where it lives and how the hooks read it.
+  - `bot-init`: the step in which the user's agents write the file when there is none.
+
+Proposed by the agent, not decided:
+
+- The veto list (sixth round, above) could live in the same file. It also matches command lines by pattern, and it decides which shell calls are checked, where a rule decides who owns what they changed.
+- "The line's last owner keeps it" is the rule the person first gave for formatting and then put in doubt ("Formatting is deferred", above). A rule file lets a repository choose it per command instead of for all formatting.
+
 ## Building this pass: the lanes (2026-12-04)
 
 Said by the person (2026-12-04, dictated), on a first plan of lanes the agent proposed:
@@ -652,6 +674,7 @@ The person, after the first two briefs (2026-12-04, typed): "Go ahead and setup 
 - Done the same day from `bottega`: the nine lanes were created with the dependencies in the table above. An agent was started on `bot-scaffold` and one on `bot-patch`, each told to put its brief's open points to the person first, record the answers in its brief, and build only when the person says the lane is ready.
 - The agent on `bottega` orchestrates: it waits on those agents and starts the next lanes in the order of their dependencies. Proposed, not decided: each later lane's agent drafts its own brief first and discusses it with the person there.
 - The scripts of the trials of 2026-12-03 are kept in `docs/trials/`, local only, for the lanes that build the harness, the jj side and commit.
+- **Carried into later briefs** (2026-12-04). The briefs of `bot-attribution`, `bot-commit` and `bot-init` must raise what "Unowned lines and rules for shell calls" (above) lists for each: the rules file for shell calls, commit taking no unowned line and how one is claimed, and the `bot init` step that writes the rules file.
 
 Decided since in the lanes' own terminals (2026-12-04) and recorded in their briefs. Where they differ from "The direction" above, the briefs hold:
 
@@ -695,5 +718,5 @@ Agent's notes for the lanes that follow (proposed, not decided):
 12. **Unowned lines.** Most uncommitted lines are unowned because agents edit through the shell (Cautions 67). Whether the rewrite changes how attribution is recorded, within the same format.
     - **Seen in this repository (2026-12-04).** The agent on `bot-scaffold` added the new package to the root `package.json`, `tsconfig.json` and `vitest.config.ts` with a Python script and then ran `npm install`, so `ojj` recorded those lines as unowned. Before that agent committed them, the agent on `bot-patch` committed its brief to the lane `bottega` with `ojj commit`. The jj operation log shows that commit (`omqytooy`, 11:56:38) squashing the four root files, `package-lock.json` included, with its `patch.md`. Whether that agent named those paths or `ojj` chose them was not seen. The lane that holds only the spec then pointed at a package that exists only on `bot-scaffold`. Fixed the same day by the agent on `bot-scaffold`: it absorbed a removal of those lines into `omqytooy` and committed them to its own lane (`rrtxkskv`).
     - The person (2026-12-04, typed): "This is an error on OJJ side." Their expectation of `bot`: "My theory is that the answer is yes because attribution is more sophisticated in the new version with certain hooks. Certain hooks check certain commands that were put on the CLI beyond just edit tools, but also a shell command that doesn't edit is also detected and attributed correctly."
-    - Proposed by the agent, not decided: the hooks before and after a shell call (fourth to sixth rounds above) would have given these lines to the agent on `bot-scaffold`, since a package install and an inline script that writes a file are both on the first veto list. Two gaps remain for `bot-attribution` and `bot-commit`. A write that no hook brackets is still unowned: the person's editor, a formatter on save, a command left running in the background. And `ojj commit` with a path takes unowned lines in that path, which is how these lines moved. So `bot commit` should never take an unowned line unless an agent claims it by id.
+    - Proposed by the agent, not decided: the hooks before and after a shell call (fourth to sixth rounds above) would have given these lines to the agent on `bot-scaffold`, since a package install and an inline script that writes a file are both on the first veto list. Two gaps remain for `bot-attribution` and `bot-commit`. A write that no hook brackets is still unowned: the person's editor, a formatter on save, a command left running in the background. And `ojj commit` with a path takes unowned lines in that path, which is how these lines moved. The person then decided that commit takes no unowned line, and that claiming one is a later process ("Unowned lines and rules for shell calls", above).
 13. **The log's own open questions on the model**: hunk ids in commit, a jj workspace per agent for builds, and intents in the base commit's description.
