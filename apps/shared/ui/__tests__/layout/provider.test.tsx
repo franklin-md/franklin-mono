@@ -1,6 +1,6 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import { Copy } from 'lucide-react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it } from 'vitest';
 import { IconButton } from '../../src/components/icon-button.js';
 import { DENSITY_SIZES } from '../../src/layout/defaults.js';
 import {
@@ -8,6 +8,7 @@ import {
 	LayoutReset,
 	useLayoutSizes,
 } from '../../src/layout/provider.js';
+import type { LayoutSizes } from '../../src/layout/types.js';
 import { Button } from '../../src/primitives/button.js';
 
 afterEach(cleanup);
@@ -34,6 +35,26 @@ function expectControls(buttonHeight: string, iconHeight: string) {
 }
 
 describe('LayoutProvider', () => {
+	it('publishes readonly sizes for standalone controls, density presets and overrides', () => {
+		expectTypeOf(useLayoutSizes).returns.toEqualTypeOf<Readonly<LayoutSizes>>();
+		const standalone = renderHook(useLayoutSizes);
+		const overrides = { iconButton: 'xs' } as const;
+		const custom = renderHook(useLayoutSizes, {
+			wrapper: ({ children }) => (
+				<LayoutProvider sizes={overrides}>{children}</LayoutProvider>
+			),
+		});
+
+		for (const sizes of [
+			standalone.result.current,
+			...Object.values(DENSITY_SIZES),
+			custom.result.current,
+		]) {
+			expect(Reflect.set(sizes, 'iconButton', 'lg')).toBe(false);
+		}
+		expect(Object.isFrozen(overrides)).toBe(false);
+	});
+
 	it('only sizes controls that opt in, even when both are in the same region', () => {
 		render(
 			<LayoutProvider sizes={{ button: 'xs', iconButton: 'lg' }}>

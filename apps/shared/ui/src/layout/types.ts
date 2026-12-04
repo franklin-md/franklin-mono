@@ -6,8 +6,8 @@ export type Density = 'compact' | 'comfortable';
 
 /** Each family supplies the same size variants its primitive accepts. */
 export type LayoutSizes = {
-	button?: ButtonSize;
-	iconButton?: IconButtonSize;
+	readonly button?: ButtonSize;
+	readonly iconButton?: IconButtonSize;
 };
 
 export type LayoutProviderProps = {

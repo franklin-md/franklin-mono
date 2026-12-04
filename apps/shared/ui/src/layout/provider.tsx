@@ -3,7 +3,7 @@ import { createDefaultContext } from '@franklin/react';
 import { DENSITY_SIZES } from './defaults.js';
 import type { LayoutProviderProps, LayoutSizes } from './types.js';
 
-const ROOT_SIZES: LayoutSizes = {};
+const ROOT_SIZES: LayoutSizes = Object.freeze({});
 const [SizesProvider, useLayoutSizes] = createDefaultContext(
 	'LayoutSizes',
 	ROOT_SIZES,
@@ -26,7 +26,7 @@ export function LayoutProvider({
 		const overrides = Object.entries<LayoutSizes[keyof LayoutSizes]>(
 			sizes,
 		).filter(([, size]) => size !== undefined);
-		return { ...defaults, ...Object.fromEntries(overrides) };
+		return Object.freeze({ ...defaults, ...Object.fromEntries(overrides) });
 	}, [defaults, sizes]);
 	return <SizesProvider value={value}>{children}</SizesProvider>;
 }
