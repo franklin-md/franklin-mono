@@ -206,6 +206,27 @@ describe('apply', () => {
 			content: original,
 		});
 	});
+
+	it('preserves recorded text when callers reuse its wrapper', () => {
+		const wrapper = { ...text('original') };
+		const toRaw = patches.diff('f', wrapper, bytes);
+		const toText = patches.diff('f', bytes, wrapper);
+		wrapper.text = 'changed';
+
+		expect(applyPatches('original', toRaw)).toEqual({
+			applies: true,
+			content: bytes,
+		});
+		const result = applyPatches(bytes, toText);
+		expect(result).toEqual({ applies: true, content: text('original') });
+		if (!result.applies || result.content?.kind !== 'text')
+			throw new Error('Expected text content');
+		Object.assign(result.content, { text: 'changed again' });
+		expect(applyPatches(bytes, toText)).toEqual({
+			applies: true,
+			content: text('original'),
+		});
+	});
 });
 
 describe('invert', () => {

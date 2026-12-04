@@ -19,7 +19,9 @@ export function raw(bytes: Uint8Array): RawContent {
 
 // Buffer.slice() can share storage. Construct a Uint8Array to copy its bytes.
 export function snapshotContent(content: Content): Content {
-	return content.kind === 'raw' ? raw(new Uint8Array(content.bytes)) : content;
+	return content.kind === 'raw'
+		? raw(new Uint8Array(content.bytes))
+		: text(content.text);
 }
 
 export function toContent(input: ContentInput): Content;
