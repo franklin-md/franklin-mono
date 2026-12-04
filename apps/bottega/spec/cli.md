@@ -653,6 +653,20 @@ The person, after the first two briefs (2026-12-04, typed): "Go ahead and setup 
 - The agent on `bottega` orchestrates: it waits on those agents and starts the next lanes in the order of their dependencies. Proposed, not decided: each later lane's agent drafts its own brief first and discusses it with the person there.
 - The scripts of the trials of 2026-12-03 are kept in `docs/trials/`, local only, for the lanes that build the harness, the jj side and commit.
 
+Decided since in the lanes' own terminals (2026-12-04) and recorded in their briefs. Where they differ from "The direction" above, the briefs hold:
+
+- In [`cli/patch.md`](cli/patch.md):
+  - **Neighbouring lines follow Darcs**, which replaces the pessimistic rule: "I think the dark's rule is fine for now."
+  - **An add and then a remove are both kept**, which replaces "come out to nothing": "A adds, then B removes it in the commit log. Yes, it's a bit messier, but you then don't have to check it forward in time".
+  - **Joining patches waits:** "we maybe don't need to think so much about the complications of coalescing adjacent patches for now".
+  - **Hunks come from the `diff` package and only the swap is written here**, with `fast-check` for the random tests.
+- In [`cli/scaffold.md`](cli/scaffold.md): the package is `@franklin/bottega-cli` at `apps/bottega/cli`; options are read by commander; commands are composed in code, with no `@franklin/extensibility`; plain text output and nothing imported from Franklin for now.
+
+Agent's notes for the lanes that follow (proposed, not decided):
+
+- jj treats neighbouring lines as a conflict (open point 6 of "Open, for this discussion"). So two patches that swap in the log by Darcs's rule can still conflict when one of them is put on a branch's head. The briefs of `bot-jj` and `bot-commit` have to say what happens then.
+- With joining put off, the brief of `bot-log` starts from a log that only appends and reorders.
+
 ## To do, named by the person (2026-12-03)
 
 - **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
