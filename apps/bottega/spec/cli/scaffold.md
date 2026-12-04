@@ -28,6 +28,11 @@ How the CLI package is organised, and how a subsystem adds its own commands to `
 - **Commander reads the command line** (2026-12-04, dictated, after the research below). "It seems that Commander is a more popular library and more flexible, and I don't mind having a second package for types in the future." The lane's agent had picked stricli and agrees with commander: it keeps the agreed form `--parents a b`, which stricli does not accept.
 - **A list option goes at the end** (2026-12-04, dictated), on a list taking every word up to the next option: "I think the list was what follows is kind of the correct, the correct thing, and you just have to put like as a convention list at the end, and if you want it like if you want to do a second list, it's another dash." So arguments come first, then the lists, each list starting with its own option: `bot branch depend add feat --parents main api --children ui`.
 - **Commander's start time is noted, not a concern** (2026-12-04, dictated). "six milliseconds slower per call. You can log that as a consideration, but I don't really think it matters."
+- **A subsystem is a name and a register function, and a registry lists them** (2026-12-04, dictated). "I agree with the subsystem design. It's a name. It's then a register command with implementations for everything. The register will have a bunch of different stuff later. Basically, the branches that come will kind of address each one, and we basically, yeah, in a registry of a list of subsystems that basically adds everything, that registers everything."
+  - The example in mind: "the review system is just totally a separate idea, and so is the agents as well."
+- **File names** (2026-12-04, dictated). The entry file is `main.ts`: "Shouldn't I just call it main?" The list of subsystems is `registry.ts`: "I think maybe registry makes more sense, and then you have a folder for each of the subsystems." The subsystem type: "I think subsystem.ts should just go into types.ts within subsystem."
+- **What the lane leaves in the tree** (2026-12-04, dictated). Only the root and its version option, with an empty registry; the tests use a made-up subsystem. "Yes, agreed about what's at the end of the lane."
+- **Ready to build** (2026-12-04, dictated). "I think, yeah, we're ready to build it."
 - **The commands are composed in code, in this repository** (2026-12-04, dictated). "I don't need commands found from files or plugins. I'm okay, rather, just to have the CLI be composed in this way, and then for now, we just extend in one code repo, like what all the features of the CLI are. We should, we can have later a way to dynamically have different plugins."
 - **Not `@franklin/extensibility`** (2026-12-04, dictated). "I don't think we need extensibility for that at all for this."
 - **The command groups** are agreed (`../cli.md`, "The command groups"): workspace, branch, agent, review, attribution.
@@ -46,21 +51,22 @@ Decided (see above): a package of its own at `apps/bottega/cli`, in the way `app
 
 ```
 apps/bottega/cli/
-  package.json        "bin": { "bot": "./dist/bin.js" }
+  package.json        "bin": { "bot": "./dist/main.js" }
   src/
-    bin.ts            argv in, exit code out, nothing else
-    compose.ts        the one list of subsystems
-    command/          what a command is, the tree of commands, dispatch, help
+    main.ts           argv in, exit code out, nothing else
+    registry.ts       the one list of subsystems
+    run.ts            builds the tree from the list, parses, returns an exit code
+    subsystem/        types.ts: what a subsystem is
+    error.ts          the one error type
     context/          what a command is given: folder, environment, output
     <subsystem>/      one folder per subsystem, added by its lane
-      index.ts        what the subsystem adds: its commands
-      commands/       one file per command
-      …               its model code
+      index.ts        the subsystem: its name and its register function
+      …               its commands and its model code
 ```
 
-- **A subsystem** is a name and a list of commands. `compose.ts` is the only file that knows all of them. Adding a subsystem is a new folder and one line there.
-- **A command** is its path (`branch depend add`), a one-line summary, its options and a function. Help is generated from the tree, so it cannot fall behind. A command can be hidden from help; the hook handler is the case in mind (`../cli.md`, open question 0).
-- **Model code never imports commands.** Inside a subsystem the commands call the model, not the other way. The app can then use the model without the command line.
+- **A subsystem** is a name and a register function that attaches its commands to commander's tree (decided). `registry.ts` is the only file that knows all of them. Adding a subsystem is a new folder and one line there.
+- **A command** is a commander command; `bot` has no command type of its own. Help is commander's, generated from the tree, so it cannot fall behind. A command can be hidden from help; the hook handler is the case in mind (`../cli.md`, open question 0).
+- **Model code never imports commands.** Inside a subsystem the commands call the model, not the other way. The app can then use the model without the command line. A subsystem that needs another's logic imports its model code, never its commands.
 - **A command is given its surroundings**, the folder, the environment and where output goes, and reads none of them itself. Tests then run `bot` in the test's own process and read what it printed.
 - **Built with `tsc -b`**, as the repository is. `ojj` runs its TypeScript through `tsx` on every call; `bot` will be called by a hook on every tool call, so it runs built JavaScript. The lane measures how long `bot --help` takes from a cold start and records it, so later lanes can see if they slow it.
 - **Dependencies.** Nothing is imported from Franklin in this lane (decided). The command line is read by `commander` (decided), with `@commander-js/extra-typings` for typed options if the lane needs it.
@@ -77,4 +83,4 @@ apps/bottega/cli/
 
 ## Open, for the person
 
-Nothing is open. The six points of the first list were settled on 2026-12-04 and are under "Decided". The person has not yet said the lane is ready to build.
+Nothing is open. The six points of the first list were settled on 2026-12-04 and are under "Decided". The person said the lane is ready to build on 2026-12-04.
