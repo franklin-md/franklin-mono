@@ -2,7 +2,7 @@
 
 It depends on `bot-scaffold`; `bot-jj` depends on it, and through `bot-jj` so do `bot-init`, `bot-attribution`, `bot-commit` and `bot-sync`. The plan of lanes is in [`../cli.md`](../cli.md), "Building this pass: the lanes".
 
-Status: discussed with the person on 2026-12-04. What the person said is quoted. Everything under "Proposed" is not decided. No code is written yet.
+Status: discussed with the person on 2026-12-04, and built the same day on lane `bot-harness`. What the person said is quoted.
 
 ## What it is for
 
@@ -36,6 +36,8 @@ In this lane's terminal and on the discussion page, 2026-12-04. The page is <htt
 - **The client follows the spec.** On a sketch whose branch calls took only `on`: "Like depend should have parents and children. ... these just seem to differ quite a lot from our specification that we had planned, which slightly confuses me." The spec's branch commands are in `../cli.md`, "The command groups".
 - **Commit in several steps is still to be designed.** "we have to anticipate the right client API that will allow for the more sophisticated commit method. Because commit is like as a REPL, there's multiple steps. We've got to figure out how to how to do that."
 - **What this lane builds.** "This line [lane] doesn't really build much at all. I think maybe scratch result. The starting point for a client type, but then a comment that says that it grows over time. We haven't quite figured out exactly everything that's part of it."
+- **Ready to build, and assertions wait for the client.** "This is good for what we're going to do on this lane. When we get on to building out the client, we'll figure out, I think, then how we make assertions." So this lane keeps no list of scenarios.
+- **jj: a check of the client's requirements, and tests skip without it.** "I think for JJ installed, like the idea is that we should bundle up Jiu Jitsu into the CLI so that it always has it. Or maybe like the init step always ensures that it's downloaded. For now, we can have a like a predicate that checks to see if all the requirements of the client are, are good, such as that it has jujitsu, and then skips all tests that aren't that do not have that requirement for now."
 
 ## Proposed
 
@@ -75,7 +77,13 @@ export type BotClient = {
 - Runs `jj git init`, writes the files the test names, and commits them as the trunk, bookmark `main`.
 - Returns a client for that folder; `remove()` deletes the folder.
 - Later it does what `bot init` does.
-- The function that runs jj stays inside `scratch/` for now. The brief of `bot-jj` says whether it moves there.
+- The function that runs jj is `runJj` in `src/jj/run.ts`, since both `scratch` and the requirements check use it. The brief of `bot-jj` says whether it stays or grows there.
+
+### As built (2026-12-04)
+
+- `src/result/`, `src/client/`, `src/jj/` and `src/scratch/`, as above. The client also carries `env`, the environment jj runs with, because a scratch client must make every later jj call read the scratch configuration.
+- `checkRequirements()` in `src/client/requirements.ts` returns `ok` with jj's version, or `err` naming what is missing. Test files that need jj skip with `describe.skipIf(!requirements.ok)`.
+- Checked: 10 tests pass with jj 0.47.1; with jj hidden from the PATH they skip. The package builds with `tsc -b`, lint and Prettier are clean on the new files, and the package's 63 tests pass (one skipped, not this lane's). The repository's full `npm run build` fails in `apps/shared/ui` (`prompt-submit-button.tsx`), which is another lane's code.
 
 ### Done when
 
@@ -87,8 +95,7 @@ export type BotClient = {
 
 ## Open, for the person
 
-1. **A machine without jj.** Proposed: the tests that need jj are skipped with one clear line when `jj` is not found. The alternative is to fail, which breaks the repository's test run where jj is not installed, such as CI.
-2. **The list of scenarios.** Proposed: each scenario is written by the lane whose client calls it needs, and this lane keeps no list of todos. The alternative is a file of `it.todo`, one per scenario of the note and of `cli.md`, which later lanes turn into tests.
+Nothing is open for this lane. A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided").
 
 For other lanes, noted here:
 
