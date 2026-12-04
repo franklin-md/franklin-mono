@@ -638,9 +638,14 @@ The lanes as the agent now proposes them (not decided). Each depends on the lane
 Agent's proposals on what was missing (not decided):
 
 - **Representation.** What a patch and a log entry are in memory belongs to `bot-patch` and `bot-log`. The agent writes a short brief for each lane on `bottega` (what it is for, its representation, its operations, its invariants, its scenarios, what is open), and the person reads it before that lane starts.
-- **The file format** can wait for the move from `ojj`. Until then each lane that keeps state stores it in a plain file behind a small interface, marked provisional. Something has to be stored even in a scratch repository, since every `bot` call is a new process.
+- **The file format** (first proposed by the agent: it can wait for the move from `ojj`; replaced by the person's answer below).
 - **Agents.** Here an agent is an id on a branch. Starting an agent in a terminal is the agent-management pass that follows this one (SPEC.md, decision 6).
 - **The harness grows with the lanes.** Its first pass asserts what needs only jj: no conflicted commit. The lane that builds the log adds the assertion on the log, and the commit lane adds the commit rule.
+
+The person's answer (2026-12-04, typed): "I think that makes sense. I think in partifcular for the lanes that need to determine file format we discuss the particular format there (taking inspiration from the old design)".
+
+- So the ten lanes stand, and each lane has a brief in `spec/cli/` that the person reads before the lane starts. Written so far: [`cli/scaffold.md`](cli/scaffold.md) and [`cli/patch.md`](cli/patch.md).
+- A lane that stores something has its file format discussed in its own brief, with the old format as the starting point (orca-jj SPEC; the files under `.jj/orca-jj/`). As the agent reads the plan, those lanes are `bot-log` (the log and the stated swaps), `bot-jj` (the marks on the base and megamerge commits), `bot-init` (the workspace's own record), `bot-attribution` (agents and sessions, and what the hooks record) and `bot-commit` (the lock and the kept answers). `bot-scaffold` and `bot-patch` store nothing.
 
 ## To do, named by the person (2026-12-03)
 
