@@ -14,7 +14,18 @@ src/
   subsystem/       types.ts: what a subsystem is
   error.ts         BotError: a message and an exit code
   context/         what a command is given: folder, environment, output
+  patch/           patches as Darcs has them, and the swap rule; no commands
   <subsystem>/     one folder per subsystem
+```
+
+## Patches
+
+`patch/` is model code with no commands: `createPatchClient()` gives `diff`, `apply`, `invert`, `commute` and `sameEffect` over Darcs's patches (a hunk, an empty file added or removed, a whole-file change for a file that is not text). The brief, with what was decided, is [`../spec/cli/patch.md`](../spec/cli/patch.md).
+
+The tests compare the swap rule with Darcs's own answers, recorded in `src/patch/__tests__/darcs-cases.jsonl`. To record them again, with Darcs installed (`brew install darcs`):
+
+```bash
+RECORD_DARCS=1 npx vitest run src/patch/__tests__/darcs-record.test.ts
 ```
 
 ## Adding a subsystem

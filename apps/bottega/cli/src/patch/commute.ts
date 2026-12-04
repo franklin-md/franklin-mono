@@ -1,0 +1,49 @@
+import type { Commuted, Hunk, Patch } from './types.js';
+
+const conflict: Commuted = { kind: 'conflict' };
+
+// Darcs's rule (darcs 2.18.5, `Darcs.Patch.Prim.V1.Commute`): patches on
+// different files always swap and neither changes (`commuteFiledir`); on one
+// file only two hunks can swap (`commuteFP`), and an added or removed file or
+// a binary change swaps with nothing on its own file. Darcs also swaps an
+// empty hunk with anything; a hunk here is never empty.
+export function commutePatches(p: Patch, q: Patch): Commuted {
+	if (p.path !== q.path) {
+		return { kind: 'swapped', q, p };
+	}
+	if (p.kind === 'hunk' && q.kind === 'hunk') {
+		return commuteHunks(p, q);
+	}
+	return conflict;
+}
+
+// `commuteHunkLines`. p's line is counted before p, q's after p. With at
+// least one unchanged line between them the hunks swap, and only the later
+// one in the file moves, by the other's change in length. Side by side they
+// swap only when both replace lines with lines: a pure insertion or deletion
+// next to another hunk could not say which side of it its lines belong on.
+// Overlapping hunks never swap.
+function commuteHunks(p: Hunk, q: Hunk): Commuted {
+	const pOld = p.old.length;
+	const pNew = p.new.length;
+	const qOld = q.old.length;
+	const qNew = q.new.length;
+	const replacements = pOld > 0 && pNew > 0 && qOld > 0 && qNew > 0;
+	if (p.line + pNew < q.line || (replacements && p.line + pNew === q.line)) {
+		// q lies below p: it moves up by what p added.
+		return swapped(q, q.line - pNew + pOld, p, p.line);
+	}
+	if (q.line + qOld < p.line || (replacements && q.line + qOld === p.line)) {
+		// q lies above p: p moves by what q added.
+		return swapped(q, q.line, p, p.line + qNew - qOld);
+	}
+	return conflict;
+}
+
+function swapped(q: Hunk, qLine: number, p: Hunk, pLine: number): Commuted {
+	return {
+		kind: 'swapped',
+		q: { ...q, line: qLine },
+		p: { ...p, line: pLine },
+	};
+}
