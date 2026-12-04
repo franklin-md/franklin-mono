@@ -1,9 +1,9 @@
 import { Command, CommanderError } from 'commander';
 
+import manifest from '../package.json' with { type: 'json' };
 import type { Context } from './context/types.js';
 import { BotError } from './error.js';
 import type { Subsystem } from './subsystem/types.js';
-import { readVersion } from './version.js';
 
 /**
  * Runs one `bot` command line and returns its exit code. `argv` holds the
@@ -16,15 +16,15 @@ export async function run(
 ): Promise<number> {
 	const root = new Command('bot')
 		.description('Several agents, one jj working copy')
-		.version(readVersion());
+		.version(manifest.version);
 
 	for (const subsystem of subsystems) {
 		subsystem.register(root, context);
 	}
 	if (root.commands.length === 0) {
-		// With no commands registered commander would report a stray word as
-		// "too many arguments" or an unknown option, and print nothing for a
-		// bare `bot`.
+		// Commander treats a root without subcommands as a leaf. Bare `bot`
+		// should show help, and `bot where --label here` should report the
+		// missing command before considering its options.
 		root
 			.argument('[command]')
 			.allowUnknownOption()
@@ -39,7 +39,7 @@ export async function run(
 	configure(root, context);
 
 	try {
-		await root.parseAsync([...argv], { from: 'user' });
+		await root.parseAsync(argv, { from: 'user' });
 		return 0;
 	} catch (error) {
 		if (error instanceof CommanderError) {

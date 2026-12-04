@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { describe, expect, it } from 'vitest';
 
+import manifest from '../../package.json' with { type: 'json' };
 import { createMemoryContext } from '../context/memory.js';
 import { BotError } from '../error.js';
 import { run } from '../run.js';
@@ -227,7 +228,7 @@ describe('an empty registry', () => {
 	it('prints the version', async () => {
 		expect(await bot('--version', [])).toMatchObject({
 			exitCode: 0,
-			stdout: '0.0.0\n',
+			stdout: `${manifest.version}\n`,
 		});
 	});
 });
