@@ -336,6 +336,12 @@ The catalog is pinned once per session, like auto-loaded instructions. The
 tool rediscovers on each call, so edited instructions apply immediately and a
 removed skill reports as unknown with the available names.
 
+The entire catalog has an 8,000-character budget, including its instructions
+and markup. It reserves space for whole names in discovery order, skipping a
+name that cannot fit and continuing with the next skill. Descriptions share
+the remaining space, up to 1,536 characters each. If only names fit, the
+catalog lists names alone. If no name fits, the prompt omits the catalog.
+
 ### Extension stores
 
 `api.registerStore(key, initial, sharing, codec?)` registers JSON state. Keys may
