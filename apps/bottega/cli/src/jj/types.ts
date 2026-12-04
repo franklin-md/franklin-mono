@@ -8,13 +8,20 @@ export type NoJj = {
 	readonly kind: 'no-jj';
 };
 
-/** jj is not set up where it ran: the folder is missing or holds no jj repository. */
+/**
+ * jj is not set up in `folder`: it is missing, is not a folder, or holds no
+ * jj repository. `folder` is where jj looked, which `-R` can change.
+ */
 export type NoJjWorkspace = {
 	readonly kind: 'no-workspace';
-	readonly cwd: string;
+	readonly folder: string;
 };
 
-/** jj ran and exited with an error. */
+/**
+ * jj did not finish cleanly: it exited with an error (`exitCode`), or it was
+ * killed, could not start, or printed more than Node's buffer holds (no
+ * `exitCode`, and `stderr` may be empty).
+ */
 export type JjFailed = {
 	readonly kind: 'failed';
 	readonly args: readonly string[];

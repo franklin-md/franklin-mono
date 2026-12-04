@@ -76,7 +76,7 @@ expect(context.stdout()).toBe('1 seen\n');
 
 ## Testing version control code
 
-Tests call the client and check what it returns; the CLI is built on the same client. `scratch()` makes a jj repository in a temp folder, with the given files on `main` and jj reading only its own configuration, and returns a client for it. `bot.jj(args)` runs jj there with that configuration and returns a `Result`; `await using` deletes the folder when the test ends, even when an assertion fails. Tests that need jj skip when `checkRequirements()` fails:
+Tests call the client and check what it returns; the CLI is built on the same client. `scratch()` makes a jj repository in a temp folder, with the given files on `main` and jj reading only its own configuration (git's global ignore list still applies), and returns a client for it. `bot.jj(args)` runs jj there with that configuration and returns a `Result`; `await using` deletes the folder when the test ends, even when an assertion fails. Tests that need jj skip when `checkRequirements()` fails:
 
 ```ts
 const requirements = await checkRequirements();

@@ -36,6 +36,16 @@ describe.skipIf(!requirements.ok)('scratch', () => {
 		expect(await bot.jj(['diff', '-r', '@', '--summary'])).toEqual(ok(''));
 	});
 
+	it('commits files over 1 MiB', async () => {
+		await using bot = await scratch({
+			files: { 'big.txt': 'a'.repeat(2 * 1024 * 1024) },
+		});
+
+		expect(await bot.jj(['file', 'list', '-r', 'main'])).toEqual(
+			ok('big.txt\n'),
+		);
+	});
+
 	it('works with no files', async () => {
 		await using bot = await scratch();
 

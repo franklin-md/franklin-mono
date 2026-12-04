@@ -8,9 +8,13 @@ import { describeJjFailure } from '../jj/describe.js';
 import type { JjEnv } from '../jj/types.js';
 import type { Scratch, ScratchOptions } from './types.js';
 
-// jj reads only this file: no user name, signing, aliases or UI settings of
-// the person's leak into a test. It lives beside the repository, not in it,
-// so it is never snapshotted.
+// jj reads no configuration but this file: no user name, signing, aliases or
+// UI settings of the person's leak into a test. git's global ignore list still
+// applies, which the person chose to keep simple (spec/cli/harness.md). The
+// file lives beside the repository, not in it, so it is never snapshotted.
+//
+// jj leaves out new files over 1 MiB by default and only warns, so a test's
+// large file would be missing from `main` without an error.
 const config = `[user]
 name = "bot scratch"
 email = "scratch@bottega.invalid"
@@ -18,6 +22,9 @@ email = "scratch@bottega.invalid"
 [ui]
 color = "never"
 paginate = "never"
+
+[snapshot]
+max-new-file-size = "1GiB"
 `;
 
 /**

@@ -5,7 +5,7 @@ export function describeJjFailure(failure: JjFailure): string {
 		case 'no-jj':
 			return 'jj is not on the PATH';
 		case 'no-workspace':
-			return `no jj workspace at ${failure.cwd}`;
+			return `no jj workspace at ${failure.folder}`;
 		case 'failed':
 			return `jj ${failure.args.join(' ')} failed: ${failure.stderr.trim()}`;
 	}
