@@ -3,7 +3,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
 import { createClient } from '../client/create.js';
-import { runJj } from '../jj/run.js';
+import { createJj } from '../jj/create.js';
+import { describeJjFailure } from '../jj/describe.js';
 import type { JjEnv } from '../jj/types.js';
 import type { Scratch, ScratchOptions } from './types.js';
 
@@ -28,34 +29,29 @@ export async function scratch(options: ScratchOptions = {}): Promise<Scratch> {
 	const root = await mkdtemp(join(tmpdir(), 'bot-scratch-'));
 	const folder = join(root, 'repo');
 	const configPath = join(root, 'jj-config.toml');
+	const remove = () => rm(root, { recursive: true, force: true });
 	await writeFile(configPath, config);
-	const env = isolatedEnv(configPath);
+	await mkdir(folder);
+	const jj = createJj(folder, isolatedEnv(configPath));
 
-	const jj = async (args: readonly string[], cwd: string): Promise<void> => {
-		const result = await runJj(args, { cwd, env });
+	const run = async (args: readonly string[]): Promise<void> => {
+		const result = await jj(args);
 		if (!result.ok) {
-			await rm(root, { recursive: true, force: true });
-			throw new Error(
-				result.error.kind === 'not-found'
-					? 'scratch: jj is not on the PATH'
-					: `scratch: jj ${args.join(' ')} failed: ${result.error.stderr.trim()}`,
-			);
+			await remove();
+			throw new Error(`scratch: ${describeJjFailure(result.error)}`);
 		}
 	};
 
-	await jj(['git', 'init', 'repo'], root);
+	await run(['git', 'init']);
 	for (const [path, text] of Object.entries(options.files ?? {})) {
 		const target = join(folder, path);
 		await mkdir(dirname(target), { recursive: true });
 		await writeFile(target, text);
 	}
-	await jj(['commit', '--message', 'main'], folder);
-	await jj(['bookmark', 'create', 'main', '--revision', '@-'], folder);
+	await run(['commit', '--message', 'main']);
+	await run(['bookmark', 'create', 'main', '--revision', '@-']);
 
-	return {
-		...createClient(folder, env),
-		remove: () => rm(root, { recursive: true, force: true }),
-	};
+	return { ...createClient(folder), jj, [Symbol.asyncDispose]: remove };
 }
 
 // Every JJ_ variable of the caller is dropped (JJ_USER, JJ_EMAIL, JJ_CONFIG

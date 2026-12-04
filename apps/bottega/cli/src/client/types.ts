@@ -1,5 +1,3 @@
-import type { JjEnv } from '../jj/types.js';
-
 /**
  * The bot client: a narrow version control system, the jj graph plus the
  * patch log, with manual attribution. The CLI's subsystems call it; tests call
@@ -15,8 +13,6 @@ import type { JjEnv } from '../jj/types.js';
 export type BotClient = {
 	/** The workspace's folder. */
 	readonly folder: string;
-	/** The environment jj runs with; a scratch client's points jj at its own configuration. */
-	readonly env: JjEnv;
 };
 
 /** What the client needs on this machine. */

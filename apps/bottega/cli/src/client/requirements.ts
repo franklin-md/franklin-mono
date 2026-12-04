@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 
+import { describeJjFailure } from '../jj/describe.js';
 import { runJj } from '../jj/run.js';
 import type { JjEnv } from '../jj/types.js';
 import { err, ok } from '../utils/result.js';
@@ -16,13 +17,7 @@ export async function checkRequirements(
 ): Promise<Result<Requirements, MissingRequirement>> {
 	const version = await runJj(['--version'], { cwd: tmpdir(), env });
 	if (!version.ok) {
-		return err({
-			name: 'jj',
-			reason:
-				version.error.kind === 'not-found'
-					? 'jj is not on the PATH'
-					: `jj --version failed: ${version.error.stderr.trim()}`,
-		});
+		return err({ name: 'jj', reason: describeJjFailure(version.error) });
 	}
 	return ok({ jj: { version: version.value.trim() } });
 }
