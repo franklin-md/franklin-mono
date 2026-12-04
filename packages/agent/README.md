@@ -329,8 +329,12 @@ Merge policy: every skill is shown and no location shadows another.
 Byte-identical `SKILL.md` files appear once. When different skills share a
 name, the first wins, ordered by source registration and then project, home
 and absolute within a source. A `description` is required; `name` defaults to the folder name.
-Skills with `disable-model-invocation: true` are hidden until user invocation
-exists. Other frontmatter fields, such as `allowed-tools`, are ignored.
+Skills with `disable-model-invocation: true` are hidden from the model's catalog
+and by-name tool lookup. For Codex skills, setting `policy.allow_implicit_invocation: false`
+in the skill folder's optional [`agents/openai.yaml`](https://developers.openai.com/codex/skills/#optional-metadata)
+has the same effect. Missing or invalid Codex metadata leaves the frontmatter
+setting in effect. Franklin currently supports model invocation only.
+Other frontmatter fields, such as `allowed-tools`, are ignored.
 
 The catalog is pinned once per session, like auto-loaded instructions. The
 tool rediscovers on each call, so edited instructions apply immediately and a

@@ -1,4 +1,4 @@
-import type { AbsolutePath } from '@franklin/lib';
+import type { AbsolutePath, Filesystem } from '@franklin/lib';
 import type {
 	DiscoveryLocation,
 	DiscoveryLocationKind,
@@ -6,11 +6,16 @@ import type {
 
 /**
  * A declarative place to find skills: each location is a directory whose
- * subdirectories hold a `SKILL.md`. Sources do no I/O; discovery resolves them.
+ * subdirectories hold a `SKILL.md`. A source can also read an invocation
+ * policy from the discovered skill's directory.
  */
 export type SkillSource = {
 	readonly name: string;
 	readonly locations: readonly DiscoveryLocation[];
+	readonly isExplicitOnly?: (
+		fs: Filesystem,
+		skillDirectory: AbsolutePath,
+	) => Promise<boolean>;
 };
 
 export type SkillSourceOptions = {
@@ -23,7 +28,7 @@ export type SkillSourceOptions = {
 
 /** A `SKILL.md` file found by discovery, before parsing. */
 export type SkillFile = {
-	readonly source: string;
+	readonly source: SkillSource;
 	readonly path: AbsolutePath;
 	readonly dirName: string;
 	readonly text: string;

@@ -4,6 +4,7 @@ import {
 	FILESYSTEM_ALLOW_ALL,
 	MemoryFilesystem,
 	MemoryOsInfo,
+	joinAbsolute,
 	type AbsolutePath,
 } from '@franklin/lib';
 import { compileCoreWithEnv } from '../../../testing/compile-ext.js';
@@ -14,6 +15,7 @@ import {
 } from '../../../utils/discovery/factory.js';
 import { skillSources } from '../configuration.js';
 import { createSkillsExtension } from '../extension.js';
+import { codexSkillSource } from '../sources/codex.js';
 import type { SkillSource } from '../types.js';
 
 const HOME = '/Users/me' as AbsolutePath;
@@ -154,5 +156,85 @@ describe('skills extension', () => {
 
 		expect(await compiled.assembleSystemPrompt()).not.toContain('deploy');
 		expect((await callSkill(compiled, 'deploy')).isError).toBe(true);
+	});
+
+	describe('Codex invocation policy', () => {
+		const root = joinAbsolute(CWD, '.agents', 'skills');
+		const metadataPath = joinAbsolute(root, 'notes', 'agents', 'openai.yaml');
+		const notes =
+			'---\nname: notes\ndescription: Edit notes.\n---\nNote instructions.';
+		const explicitOnly = 'policy:\n  allow_implicit_invocation: false';
+
+		it('hides an explicit-only winner from the catalog, lookup and suggestions', async () => {
+			const fs = new MemoryFilesystem();
+			seedSkill(fs, root, notes);
+			fs.seed(metadataPath, explicitOnly);
+			seedSkill(fs, joinAbsolute(HOME, '.agents', 'skills'), notes);
+			seedSkill(
+				fs,
+				root,
+				'---\nname: pdf\ndescription: Read PDFs.\n---\nPDF instructions.',
+			);
+			const compiled = await compile(fs, [codexSkillSource()]);
+
+			const prompt = await compiled.assembleSystemPrompt();
+			expect(prompt).toContain('- pdf: Read PDFs.');
+			expect(prompt).not.toContain('notes');
+			const result = await callSkill(compiled, 'notes');
+			expect(result.isError).toBe(true);
+			expect(text(result)).toBe(
+				'Unknown skill "notes". Available skills: pdf.',
+			);
+		});
+
+		it.each([
+			['missing file', undefined],
+			['unrelated metadata', 'interface:\n  display_name: Notes'],
+			[
+				'implicit invocation allowed',
+				'policy:\n  allow_implicit_invocation: true',
+			],
+			['invalid YAML', 'policy: ['],
+			['non-boolean policy', 'policy:\n  allow_implicit_invocation: "false"'],
+		])('uses the frontmatter default with %s', async (_case, metadata) => {
+			const fs = new MemoryFilesystem();
+			seedSkill(fs, root, notes);
+			if (metadata !== undefined) fs.seed(metadataPath, metadata);
+			const compiled = await compile(fs, [codexSkillSource()]);
+
+			expect(await compiled.assembleSystemPrompt()).toContain(
+				'- notes: Edit notes.',
+			);
+			expect(text(await callSkill(compiled, 'notes'))).toBe(
+				'Skill: notes\n\nNote instructions.',
+			);
+		});
+
+		it('honors frontmatter even when Codex permits implicit invocation', async () => {
+			const fs = new MemoryFilesystem();
+			seedSkill(
+				fs,
+				root,
+				'---\nname: notes\ndescription: Edit notes.\ndisable-model-invocation: true\n---\nSteps.',
+			);
+			fs.seed(metadataPath, 'policy:\n  allow_implicit_invocation: true');
+			const compiled = await compile(fs, [codexSkillSource()]);
+
+			expect(await compiled.assembleSystemPrompt()).toBe('');
+			expect((await callSkill(compiled, 'notes')).isError).toBe(true);
+		});
+
+		it('checks the current policy on lookup after the catalog is pinned', async () => {
+			const fs = new MemoryFilesystem();
+			seedSkill(fs, root, notes);
+			const compiled = await compile(fs, [codexSkillSource()]);
+			expect(await compiled.assembleSystemPrompt()).toContain(
+				'- notes: Edit notes.',
+			);
+
+			fs.seed(metadataPath, explicitOnly);
+
+			expect((await callSkill(compiled, 'notes')).isError).toBe(true);
+		});
 	});
 });

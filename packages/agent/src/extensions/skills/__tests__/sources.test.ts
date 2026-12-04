@@ -28,7 +28,7 @@ describe('claudeCodeSkillSource', () => {
 
 describe('codexSkillSource', () => {
 	it('searches project, user and system locations by default', () => {
-		expect(codexSkillSource()).toEqual({
+		expect(codexSkillSource()).toMatchObject({
 			name: 'codex',
 			locations: [
 				{ kind: 'project', path: '.agents/skills' },

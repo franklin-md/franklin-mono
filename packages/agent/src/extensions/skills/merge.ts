@@ -1,5 +1,5 @@
 import { parseSkill } from './parse.js';
-import type { Skill, SkillFile } from './types.js';
+import type { SkillFile } from './types.js';
 
 /**
  * The skills merge policy, applied to files in discovery order (sources in
@@ -14,13 +14,13 @@ import type { Skill, SkillFile } from './types.js';
  * 4. Different skills with the same name: the first wins, because the
  *    `skill` tool addresses skills by name.
  */
-export function mergeSkills(files: readonly SkillFile[]): Skill[] {
+export function mergeSkills(files: readonly SkillFile[]) {
 	const uniqueFiles = uniqueBy(files, (file) => file.text);
 	const skills = uniqueFiles.flatMap((file) => toSkill(file) ?? []);
 	return uniqueBy(skills, (skill) => skill.name);
 }
 
-function toSkill(file: SkillFile): Skill | undefined {
+function toSkill(file: SkillFile) {
 	const parsed = parseSkill(file.text, file.dirName);
 	if (parsed === undefined) return undefined;
 	return { ...parsed, source: file.source, path: file.path };

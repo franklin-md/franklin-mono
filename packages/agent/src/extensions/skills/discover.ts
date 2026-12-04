@@ -24,7 +24,18 @@ export async function discoverSkills(
 			files.push(...(await readSkillFiles(context.filesystem, source, root)));
 		}
 	}
-	return mergeSkills(files);
+	return Promise.all(
+		mergeSkills(files).map(async (skill) => ({
+			...skill,
+			source: skill.source.name,
+			disableModelInvocation:
+				skill.disableModelInvocation ||
+				(await skill.source.isExplicitOnly?.(
+					context.filesystem,
+					joinAbsolute(skill.path, '..'),
+				)) === true,
+		})),
+	);
 }
 
 async function readSkillFiles(
@@ -48,7 +59,7 @@ async function readSkillFiles(
 				undefined,
 			);
 			if (text === undefined) return undefined;
-			return { source: source.name, path, dirName, text };
+			return { source, path, dirName, text };
 		}),
 	);
 	return files.filter((file) => file !== undefined);
