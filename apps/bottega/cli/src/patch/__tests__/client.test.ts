@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { fileContent } from '../content.js';
 import { createPatchClient } from '../client.js';
-import { hunk } from './hunk.js';
+import { addFile, binary, hunk, rmFile } from '../patch.js';
 
 const patches = createPatchClient();
 // A path with no file holds `undefined`.
@@ -13,8 +13,8 @@ const otherBytes = Uint8Array.of(0, 9);
 describe('diff', () => {
 	it('gives one hunk per run of changed lines, each counted after the ones before', () => {
 		expect(patches.diff('f', 'a\nb\nc\nd\n', 'a\nX\nY\nc\nD\n')).toEqual([
-			hunk(2, ['b'], ['X', 'Y']),
-			hunk(5, ['d'], ['D']),
+			hunk('f', 2, ['b'], ['X', 'Y']),
+			hunk('f', 5, ['d'], ['D']),
 		]);
 	});
 
@@ -25,143 +25,130 @@ describe('diff', () => {
 	});
 
 	it('treats a missing final newline as a change to the last line', () => {
-		expect(patches.diff('f', 'a\n', 'a')).toEqual([hunk(2, [''], [])]);
+		expect(patches.diff('f', 'a\n', 'a')).toEqual([hunk('f', 2, [''], [])]);
 	});
 
 	it('keeps a carriage return as part of its line', () => {
 		expect(patches.diff('f', 'a\r\nb\r\n', 'a\r\nB\r\n')).toEqual([
-			hunk(2, ['b\r'], ['B\r']),
+			hunk('f', 2, ['b\r'], ['B\r']),
 		]);
 	});
 
 	it('adds a new file empty, then its text as a hunk, as Darcs does', () => {
 		expect(patches.diff('f', noFile, 'a\nb\n')).toEqual([
-			{ kind: 'addfile', path: 'f' },
-			hunk(1, [], ['a', 'b']),
+			addFile('f'),
+			hunk('f', 1, [], ['a', 'b']),
 		]);
-		expect(patches.diff('f', noFile, '')).toEqual([
-			{ kind: 'addfile', path: 'f' },
-		]);
+		expect(patches.diff('f', noFile, '')).toEqual([addFile('f')]);
 	});
 
 	it('takes a removed file’s text away as a hunk, then removes it', () => {
 		expect(patches.diff('f', 'a\n', noFile)).toEqual([
-			hunk(1, ['a'], []),
-			{ kind: 'rmfile', path: 'f' },
+			hunk('f', 1, ['a'], []),
+			rmFile('f'),
 		]);
 	});
 
 	it('replaces a file whole when either side is not text', () => {
 		expect(patches.diff('f', bytes, otherBytes)).toEqual([
-			{ kind: 'binary', path: 'f', old: bytes, new: otherBytes },
+			binary('f', bytes, otherBytes),
 		]);
 		expect(patches.diff('f', 'a\n', bytes)).toEqual([
-			{ kind: 'binary', path: 'f', old: 'a\n', new: bytes },
+			binary('f', 'a\n', bytes),
 		]);
 		expect(patches.diff('f', noFile, bytes)).toEqual([
-			{ kind: 'addfile', path: 'f' },
-			{ kind: 'binary', path: 'f', old: '', new: bytes },
+			addFile('f'),
+			binary('f', '', bytes),
 		]);
 	});
 });
 
 describe('apply', () => {
 	it('applies a hunk only where its old lines are exactly there', () => {
-		expect(patches.apply('a\nb\n', hunk(2, ['b'], ['B']))).toEqual({
+		expect(patches.apply('a\nb\n', hunk('f', 2, ['b'], ['B']))).toEqual({
 			applies: true,
 			content: 'a\nB\n',
 		});
-		expect(patches.apply('a\nc\n', hunk(2, ['b'], ['B']))).toEqual({
+		expect(patches.apply('a\nc\n', hunk('f', 2, ['b'], ['B']))).toEqual({
 			applies: false,
 		});
-		expect(patches.apply('a\n', hunk(3, ['b'], []))).toEqual({
+		expect(patches.apply('a\n', hunk('f', 3, ['b'], []))).toEqual({
 			applies: false,
 		});
-		expect(patches.apply(noFile, hunk(1, [], ['a']))).toEqual({
+		expect(patches.apply(noFile, hunk('f', 1, [], ['a']))).toEqual({
 			applies: false,
 		});
-		expect(patches.apply(bytes, hunk(1, [], ['a']))).toEqual({
+		expect(patches.apply(bytes, hunk('f', 1, [], ['a']))).toEqual({
 			applies: false,
 		});
 	});
 
 	it('adds a file only where there is none, and removes only an empty one', () => {
-		expect(patches.apply(noFile, { kind: 'addfile', path: 'f' })).toEqual({
+		expect(patches.apply(noFile, addFile('f'))).toEqual({
 			applies: true,
 			content: '',
 		});
-		expect(patches.apply('', { kind: 'addfile', path: 'f' })).toEqual({
+		expect(patches.apply('', addFile('f'))).toEqual({
 			applies: false,
 		});
-		expect(patches.apply('', { kind: 'rmfile', path: 'f' })).toEqual({
+		expect(patches.apply('', rmFile('f'))).toEqual({
 			applies: true,
 			content: noFile,
 		});
-		expect(patches.apply('a\n', { kind: 'rmfile', path: 'f' })).toEqual({
+		expect(patches.apply('a\n', rmFile('f'))).toEqual({
 			applies: false,
 		});
 	});
 
 	it('replaces binary content only when the old content is there', () => {
-		const binary = {
-			kind: 'binary',
-			path: 'f',
-			old: bytes,
-			new: otherBytes,
-		} as const;
+		const change = binary('f', bytes, otherBytes);
 
-		expect(patches.apply(Uint8Array.of(0, 1, 2), binary)).toEqual({
+		expect(patches.apply(Uint8Array.of(0, 1, 2), change)).toEqual({
 			applies: true,
 			content: otherBytes,
 		});
-		expect(patches.apply(otherBytes, binary)).toEqual({ applies: false });
-		expect(patches.apply(noFile, binary)).toEqual({ applies: false });
+		expect(patches.apply(otherBytes, change)).toEqual({ applies: false });
+		expect(patches.apply(noFile, change)).toEqual({ applies: false });
 	});
 });
 
 describe('invert', () => {
 	it('swaps a hunk’s sides and keeps its line', () => {
-		expect(patches.invert(hunk(2, ['b'], ['B', 'C']))).toEqual(
-			hunk(2, ['B', 'C'], ['b']),
+		expect(patches.invert(hunk('f', 2, ['b'], ['B', 'C']))).toEqual(
+			hunk('f', 2, ['B', 'C'], ['b']),
 		);
 	});
 
 	it('turns adding a file into removing it, and back', () => {
-		expect(patches.invert({ kind: 'addfile', path: 'f' })).toEqual({
-			kind: 'rmfile',
-			path: 'f',
-		});
-		expect(patches.invert({ kind: 'rmfile', path: 'f' })).toEqual({
-			kind: 'addfile',
-			path: 'f',
-		});
+		expect(patches.invert(addFile('f'))).toEqual(rmFile('f'));
+		expect(patches.invert(rmFile('f'))).toEqual(addFile('f'));
 	});
 });
 
 describe('commute', () => {
 	it('never swaps an added or removed file, or a binary change, with anything on its own file', () => {
-		const add = { kind: 'addfile', path: 'f' } as const;
-		const remove = { kind: 'rmfile', path: 'f' } as const;
-		const binary = { kind: 'binary', path: 'f', old: '', new: bytes } as const;
+		const add = addFile('f');
+		const remove = rmFile('f');
+		const change = binary('f', '', bytes);
 
-		expect(patches.commute(add, binary).kind).toBe('conflict');
-		expect(patches.commute(hunk(1, ['a'], []), remove).kind).toBe('conflict');
-		expect(patches.commute(add, { ...remove, path: 'g' }).kind).toBe('swapped');
+		expect(patches.commute(add, change).kind).toBe('conflict');
+		expect(patches.commute(hunk('f', 1, ['a'], []), remove).kind).toBe(
+			'conflict',
+		);
+		expect(patches.commute(add, rmFile('g')).kind).toBe('swapped');
 	});
 });
 
 describe('sameEffect', () => {
 	it('is false when either list does not apply', () => {
-		expect(patches.sameEffect('a\n', [hunk(1, ['x'], [])], [])).toBe(false);
+		expect(patches.sameEffect('a\n', [hunk('f', 1, ['x'], [])], [])).toBe(
+			false,
+		);
 	});
 
 	it('refuses patches of more than one path', () => {
 		expect(() =>
-			patches.sameEffect(
-				'a\n',
-				[hunk(1, ['a'], [])],
-				[{ kind: 'rmfile', path: 'g' }],
-			),
+			patches.sameEffect('a\n', [hunk('f', 1, ['a'], [])], [rmFile('g')]),
 		).toThrow('one path');
 	});
 });

@@ -1,14 +1,15 @@
+import { addFile, binary, hunk, rmFile } from './patch.js';
 import type { Patch } from './types.js';
 
 export function invertPatch(patch: Patch): Patch {
 	switch (patch.kind) {
 		case 'hunk':
-			return { ...patch, old: patch.new, new: patch.old };
+			return hunk(patch.path, patch.line, patch.new, patch.old);
 		case 'addfile':
-			return { kind: 'rmfile', path: patch.path };
+			return rmFile(patch.path);
 		case 'rmfile':
-			return { kind: 'addfile', path: patch.path };
+			return addFile(patch.path);
 		case 'binary':
-			return { ...patch, old: patch.new, new: patch.old };
+			return binary(patch.path, patch.new, patch.old);
 	}
 }

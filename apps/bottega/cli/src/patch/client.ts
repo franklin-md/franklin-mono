@@ -1,6 +1,6 @@
 import { applyPatch } from './apply.js';
 import { commutePatches } from './commute.js';
-import { diffFiles } from './diff.js';
+import { diffFile } from './diff.js';
 import { invertPatch } from './invert.js';
 import { sameEffect } from './same-effect.js';
 import type { PatchClient, PatchSettings } from './types.js';
@@ -14,7 +14,7 @@ export function createPatchClient(
 ): PatchClient {
 	return {
 		settings,
-		diff: diffFiles,
+		diff: diffFile,
 		apply: applyPatch,
 		invert: invertPatch,
 		commute: commutePatches,

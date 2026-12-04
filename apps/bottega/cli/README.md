@@ -22,11 +22,13 @@ src/
 
 `patch/` is model code with no commands: `createPatchClient()` gives `diff`, `apply`, `invert`, `commute` and `sameEffect` over Darcs's patches (a hunk, an empty file added or removed, a whole-file change for a file that is not text). The brief, with what was decided, is [`../spec/cli/patch.md`](../spec/cli/patch.md).
 
-The tests compare the swap rule with Darcs's own answers, recorded in `src/patch/__tests__/darcs-cases.jsonl`. To record them again, with Darcs installed (`brew install darcs`):
+The tests in `src/patch/__tests__/darcs/` compare the hunks and swap results with Darcs's own answers for 300 pairs of edits. The cases in `cases.jsonl` run without Darcs. To record them again, run this from the CLI package with Darcs installed (`brew install darcs`):
 
 ```bash
-RECORD_DARCS=1 npx vitest run src/patch/__tests__/darcs-record.test.ts
+RECORD_DARCS=1 npx vitest run src/patch/__tests__/darcs/record.test.ts
 ```
+
+The property tests generate fresh cases on each run. When a law fails, fast-check prints a minimized `Counterexample` and a `seed` and `path`. To replay it, pass both to that property's `fc.assert` options. To keep the regression, copy the minimized inputs into a named test beside the affected operation or scenario, assert the expected result, and verify the test fails before applying the fix. The named test then runs regardless of the random seed or later changes to the generator.
 
 ## Adding a subsystem
 

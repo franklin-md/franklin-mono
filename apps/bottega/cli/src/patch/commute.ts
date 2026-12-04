@@ -1,3 +1,4 @@
+import { hunk } from './patch.js';
 import type { Commuted, Hunk, Patch } from './types.js';
 
 const conflict: Commuted = { kind: 'conflict' };
@@ -43,7 +44,7 @@ function commuteHunks(p: Hunk, q: Hunk): Commuted {
 function swapped(q: Hunk, qLine: number, p: Hunk, pLine: number): Commuted {
 	return {
 		kind: 'swapped',
-		q: { ...q, line: qLine },
-		p: { ...p, line: pLine },
+		q: hunk(q.path, qLine, q.old, q.new),
+		p: hunk(p.path, pLine, p.old, p.new),
 	};
 }

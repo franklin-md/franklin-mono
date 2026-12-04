@@ -4,8 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { createPatchClient } from '../client.js';
 import { applyPatches } from '../apply.js';
 import type { Patch, Swapped } from '../types.js';
-import type { Edits } from './arbitraries.js';
-import { anyContent, edits } from './arbitraries.js';
+import type { Edits } from './generators.js';
+import { anyContent, edits } from './generators.js';
 
 // The laws the brief holds the client to, on random texts and hunks. When one
 // fails, fast-check prints the smallest case it found and the seed to replay it.
