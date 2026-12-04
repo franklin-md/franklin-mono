@@ -48,6 +48,8 @@ In the review of the built lane, 2026-12-04, as comments on the agent's list of 
 
 ## Proposed
 
+Written before the lane was built and reviewed. Where the code now differs (`src/result/`, `remove()`), "As built" below is current.
+
 ### The code
 
 In `apps/bottega/cli/src/`, following the repository's rule of one folder per concept:
@@ -80,7 +82,7 @@ export type BotClient = {
 ### What `scratch` does
 
 - Makes a folder under the system's temp folder.
-- Points jj at a configuration file of its own, with a fixed user and email, no colour and no pager, so jj reads nothing of the person's.
+- Points jj at a configuration file of its own, with a fixed user and email, no colour and no pager, so jj reads no jj setting of the person's.
 - Runs `jj git init`, writes the files the test names, and commits them as the trunk, bookmark `main`.
 - Returns a client for that folder; `remove()` deletes the folder.
 - Later it does what `bot init` does.
@@ -89,11 +91,12 @@ export type BotClient = {
 ### As built (2026-12-04)
 
 - `src/utils/result.ts` holds `Result`, `ok` and `err` together, at the person's request (the lane's intent, 2026-12-04), in place of `src/result/`. Then `src/client/`, `src/jj/` and `src/scratch/`, as above.
-- After the review: `BotClient` is `{ folder }`, as proposed. `createJj(folder, env)` in `src/jj/create.ts` binds the folder and environment once around `runJj`. A scratch is `BotClient & AsyncDisposable & { jj }`: a test writes `await using bot = await scratch(…)`, which deletes the temp folder even when an assertion fails, and calls `bot.jj(args)`.
-- `runJj` fails with `no-jj` (jj is not on the PATH), `no-workspace` (the folder is missing, or holds no jj repository: jj 0.47.1 exits 1 with "There is no jj repo in") or `failed`. `describeJjFailure` in `src/jj/describe.ts` gives one message for each.
+- After the review: `BotClient` is `{ folder }`, as proposed. `createJj(cwd, env)` in `src/jj/create.ts` binds the folder and environment once around `runJj`. A scratch is `BotClient & AsyncDisposable & { jj }`: a test writes `await using bot = await scratch(…)`, which deletes the temp folder even when an assertion fails, and calls `bot.jj(args)`.
+- `runJj` fails with `no-jj` (jj is not on the PATH), `no-workspace` or `failed`. `no-workspace` names the folder: `runJj` checks before starting jj that the folder exists and is a folder, and otherwise reads jj's own line, `Error: There is no jj repo in "…"` with exit code 1 (jj 0.47.1), at the start of a line so a name that repeats it is not mistaken for it. `describeJjFailure` in `src/jj/describe.ts` gives one message for each.
+- The scratch configuration also sets `snapshot.max-new-file-size` to 1 GiB: by default jj leaves out new files over 1 MiB with only a warning, so a test's large file would be missing from `main`.
 - `checkRequirements()` in `src/client/requirements.ts` returns `ok` with jj's version, or `err` naming what is missing. Test files that need jj skip with `describe.skipIf(!requirements.ok)`.
-- Checked: 10 tests pass with jj 0.47.1; with jj hidden from the PATH they skip. The package builds with `tsc -b`, lint and Prettier are clean on the new files, and the package's 63 tests pass (one skipped, not this lane's). The repository's full `npm run build` fails in `apps/shared/ui` (`prompt-submit-button.tsx`), which is another lane's code.
-- Checked after the review: the package's 67 tests pass with jj 0.47.1 (one skipped, not this lane's), it builds with `tsc -b`, and lint and Prettier are clean on this lane's files.
+- Checked when first built: 10 tests pass with jj 0.47.1; with jj hidden from the PATH they skip. The package builds with `tsc -b`, lint and Prettier are clean on the new files, and the package's 63 tests pass (one skipped, not this lane's). The repository's full `npm run build` fails in `apps/shared/ui` (`prompt-submit-button.tsx`), which is another lane's code.
+- Checked after the second review: this lane's 21 tests (in `src/jj`, `src/client`, `src/scratch` and `src/utils/__tests__/result.test.ts`) pass with jj 0.47.1; with jj hidden from the PATH, 10 pass and 11 skip. The package builds with `tsc -b`, and lint and Prettier are clean on this lane's files.
 
 ### Done when
 
@@ -106,6 +109,11 @@ export type BotClient = {
 ## Open, for the person
 
 A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided"). Open from the review, proposed by the agent and not yet discussed: `scratch` leaves its temp folder behind when writing a file throws, since it cleans up only when jj fails.
+
+Open from the second review, for the person:
+
+- Whether `failed` keeps Node's own reason. When jj is killed, cannot start, or prints more than Node's buffer holds, the message ends "failed: " with nothing after it.
+- Whether `runJj` stops being exported, so that `createJj` is the only way to start jj and no caller can pass the person's environment by mistake. `spec/cli/jj.md` says "`runJj` stays the one function that starts jj".
 
 For other lanes, noted here:
 
