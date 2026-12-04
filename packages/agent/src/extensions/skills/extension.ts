@@ -8,7 +8,7 @@ import type { EnvironmentModule } from '../../modules/environment/index.js';
 import type { EnvironmentRuntime } from '../../modules/environment/runtime.js';
 import { createDiscoveryContext } from '../../utils/discovery/context.js';
 import { renderSkillCatalog } from './catalog.js';
-import { skillSources } from './configuration.js';
+import { skillLoader } from './configuration.js';
 import { discoverSkills } from './discover.js';
 import { renderSkillOutput, toSkillOutput } from './result.js';
 import { skillSpec } from './tools.js';
@@ -17,7 +17,7 @@ import type { Skill } from './types.js';
 type SkillsModules = [CoreModule, EnvironmentModule, ConfigurationModule];
 
 /**
- * Model-invoked skills: lists the skills found through `skillSources` in the
+ * Model-invoked skills: lists the skills found through `skillLoader` in the
  * system prompt and registers a `skill` tool that returns a skill's
  * instructions by name.
  *
@@ -47,7 +47,7 @@ async function discoverModelSkills(
 	ctx: EnvironmentRuntime & ConfigurationRuntime,
 ): Promise<Skill[]> {
 	const context = await createDiscoveryContext(ctx.environment);
-	const skills = await discoverSkills(context, ctx.getConfig(skillSources));
+	const skills = await discoverSkills(context, ctx.getConfig(skillLoader));
 	// `disable-model-invocation` marks user-only skills. Until users can
 	// invoke skills themselves, those are hidden entirely.
 	return skills.filter((skill) => !skill.disableModelInvocation);

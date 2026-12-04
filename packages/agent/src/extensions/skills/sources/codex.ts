@@ -13,9 +13,8 @@ import type { SkillSource, SkillSourceOptions } from '../types.js';
 //   repository root
 // - user: `~/.agents/skills`
 // - system (Codex calls it admin): `/etc/codex/skills`
-// Codex no longer documents `.codex/skills`. Not supported: bundled system
-// skills and `agents/openai.yaml` metadata (UI, invocation policy, tool
-// dependencies).
+// Codex no longer documents `.codex/skills`. Bundled system skills, UI metadata
+// and tool dependencies are not supported.
 // TODO: Use Codex's Windows admin location, `%ProgramData%\OpenAI\Codex\skills`
 // (codex-rs `config/src/loader`, read 2026-11-24). Sources are declared
 // before the environment is known, so this needs a platform-aware location.
