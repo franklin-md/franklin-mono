@@ -16,19 +16,26 @@ How the CLI package is organised, and how a subsystem adds its own commands to `
 - **Its own folder** (`AGENTS.md`). "The model and command-line code must not import from the app's UI. They live in their own folder, so they can move to `packages/` later as a move and not a rewrite."
 - **From scratch** (`AGENTS.md`). "Bottega is written from scratch against the spec. Do not copy code from `orca-jj`."
 - **Scratch repositories only, and `ojj` keeps running** (2026-12-04). So this lane puts nothing on the person's PATH and installs no hook.
+- **Where the package sits** (2026-12-04, dictated). A package of its own at `apps/bottega/cli`: "Yes, I think it should go to app/bottega/CLI, because this is for the CLI part, whereas there could be a client as well in the future."
+- **The package's name** (2026-12-04, dictated). `@franklin/bottega-cli`, which the lane's agent proposed in place of `@franklin/bottega` so that an app package beside it can take that name: "Package name, I'm happy with that. Maybe call it Bottega CLI for now."
+- **Nothing from Franklin for now** (2026-12-04, dictated). "Probably there are known [no] imports needed from Franklin for now". The question is asked again in the first brief that stores a file (`bot-log`).
+- **Plain text output for now** (2026-12-04, dictated). "I agree of sex [on six]", to the agent's pick: plain text only, and a command writes through the output it is given and never prints directly, so a `--json` form can be added later in one place.
+- **What a subsystem is, and the shape of the parser** (2026-12-04, dictated). How it is built is still open (see "Open", 1), and the person asked for research first: "I'm going to ask you to do some research with Opus in a subagent".
+  - "the CLI is basically a parser of symbols, right, an ordered parse of the symbols according to specific rules. And the idea is that these symbols, the parsing of them kind of follows a particular tree almost."
+  - "The way that you parse the next symbol kind of depends on where you are in this tree. You should have a way to extend the tree, i.e., add new endpoints with their own parsers, and once they're parsed, they just get dispatched."
+  - "That's a very rough idea of how I think it should be built, and the idea of a subsystem is just a new set of endpoints."
+  - "I just wonder if there are like, is a CLI builder that allows you to say like, basically, to extend a CLI, you basically want to say what the new endpoints are."
 - **The command groups** are agreed (`../cli.md`, "The command groups"): workspace, branch, agent, review, attribution.
 
 ## Proposed
 
 ### Where the package sits
 
-A package of its own at `apps/bottega/cli`, in the way `apps/shared/ui` is a package inside `apps/shared`.
+Decided (see above): a package of its own at `apps/bottega/cli`, in the way `apps/shared/ui` is a package inside `apps/shared`.
 
 - The app, when it comes, is another package beside it. The rule that the CLI never imports the UI then holds by construction: the CLI package does not depend on the app.
 - Moving it to `packages/` later is a folder move.
-- Cost: three shared files at the root gain one line each, `package.json` (workspaces), `tsconfig.json` (references) and `vitest.config.ts` (projects).
-
-The other way is one package at `apps/bottega` with the CLI in `src/cli`. It changes one root file, and the import rule is then kept by lint only.
+- Cost: four shared files at the root gain one line each, `package.json` (workspaces), `tsconfig.json` (references), `vitest.config.ts` (projects) and `eslint.config.mjs` (the list of folders where the Obsidian plugin's rules are off). The lane's agent found the fourth on 2026-12-04.
 
 ### What is in it
 
@@ -51,7 +58,7 @@ apps/bottega/cli/
 - **Model code never imports commands.** Inside a subsystem the commands call the model, not the other way. The app can then use the model without the command line.
 - **A command is given its surroundings**, the folder, the environment and where output goes, and reads none of them itself. Tests then run `bot` in the test's own process and read what it printed.
 - **Built with `tsc -b`**, as the repository is. `ojj` runs its TypeScript through `tsx` on every call; `bot` will be called by a hook on every tool call, so it runs built JavaScript. The lane measures how long `bot --help` takes from a cold start and records it, so later lanes can see if they slow it.
-- **No dependencies yet.** Options are read with Node's own `util.parseArgs`. Nothing is imported from Franklin in this lane.
+- **Dependencies.** Nothing is imported from Franklin in this lane (decided). Whether options are read with Node's own `util.parseArgs` or a library is open (see "Open", 2).
 - **Errors.** One error type carries the message for the agent and the exit code. A command throws it; `bin.ts` prints the message and exits.
 - **Output is plain text**, as `ojj`'s is.
 
@@ -64,9 +71,7 @@ apps/bottega/cli/
 
 ## Open, for the person
 
-1. **Where the package sits:** `apps/bottega/cli` as its own package (proposed), or one package at `apps/bottega`.
-2. **The package's name.** Proposed: `@franklin/bottega`.
-3. **How a subsystem is added:** a plain list in `compose.ts` (proposed), or Franklin's own extension kernel, `@franklin/extensibility`. The kernel is the more general design and would exercise Franklin's own code; the plain list has no dependency and starts faster. The extension system is the last pass in SPEC.md, so it can be taken up there.
-4. **Reading options:** Node's `util.parseArgs` (proposed), or a library. None is in the repository today. On 2026-12-02: "I want ideally a library I can depend on to do some of this work".
-5. **Imports from Franklin.** `@franklin/lib` has a filesystem interface with an in-memory version for tests. Proposed: nothing from Franklin in this lane, and the question is asked again in the first brief that stores a file (`bot-log`).
-6. **Output for programs.** Plain text only for now (proposed), or a `--json` form from the start.
+Points 1, 2, 5 and 6 of the first list were settled on 2026-12-04 and are under "Decided". Two remain, and the person asked for research on both before deciding; the lane's agent started it the same day.
+
+1. **How a subsystem is added.** The person's direction is under "Decided": a tree of endpoints, each with its own parser, that a subsystem extends. Open: whether a library gives this, or `bot` has its own small command tree; and whether the list of subsystems is a plain list in `compose.ts` (proposed) or goes through Franklin's `@franklin/extensibility`, which the extensions pass can take up later.
+2. **Reading options:** Node's `util.parseArgs` (proposed), or a library. None is in the repository today. On 2026-12-02: "I want ideally a library I can depend on to do some of this work".
