@@ -1,0 +1,43 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it, onTestFinished } from 'vitest';
+
+import { checkRequirements } from '../../client/requirements.js';
+import { err } from '../../utils/result.js';
+import { runJj } from '../run.js';
+
+const requirements = await checkRequirements();
+
+async function emptyFolder(): Promise<string> {
+	const folder = await mkdtemp(join(tmpdir(), 'bot-run-'));
+	onTestFinished(() => rm(folder, { recursive: true, force: true }));
+	return folder;
+}
+
+describe('runJj', () => {
+	it('reports no jj when jj is not on the PATH', async () => {
+		expect(
+			await runJj(['--version'], { cwd: tmpdir(), env: { PATH: '' } }),
+		).toEqual(err({ kind: 'no-jj' }));
+	});
+
+	describe.skipIf(!requirements.ok)('with jj', () => {
+		it('reports no workspace in a folder with no repository', async () => {
+			const folder = await emptyFolder();
+
+			expect(await runJj(['log'], { cwd: folder, env: process.env })).toEqual(
+				err({ kind: 'no-workspace', cwd: folder }),
+			);
+		});
+
+		it('reports no workspace in a folder that does not exist', async () => {
+			const folder = join(await emptyFolder(), 'gone');
+
+			expect(await runJj(['log'], { cwd: folder, env: process.env })).toEqual(
+				err({ kind: 'no-workspace', cwd: folder }),
+			);
+		});
+	});
+});

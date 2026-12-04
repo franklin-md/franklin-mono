@@ -4,8 +4,14 @@ import type { Result } from '../utils/result.js';
 export type JjEnv = Readonly<Record<string, string | undefined>>;
 
 /** No `jj` on the PATH. */
-export type JjNotFound = {
-	readonly kind: 'not-found';
+export type NoJj = {
+	readonly kind: 'no-jj';
+};
+
+/** jj is not set up where it ran: the folder is missing or holds no jj repository. */
+export type NoJjWorkspace = {
+	readonly kind: 'no-workspace';
+	readonly cwd: string;
 };
 
 /** jj ran and exited with an error. */
@@ -16,7 +22,7 @@ export type JjFailed = {
 	readonly stderr: string;
 };
 
-export type JjFailure = JjNotFound | JjFailed;
+export type JjFailure = NoJj | NoJjWorkspace | JjFailed;
 
 /** Runs jj in one folder with one environment; see `createJj`. */
 export type Jj = (
