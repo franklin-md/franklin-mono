@@ -19,6 +19,10 @@
 		"test": "vitest run --passWithNoTests"
 	},
 	"dependencies": {
-		"commander": "15.1.0"
+		"commander": "15.1.0",
+		"diff": "9.0.0"
+	},
+	"devDependencies": {
+		"fast-check": "4.11.0"
 	}
 }

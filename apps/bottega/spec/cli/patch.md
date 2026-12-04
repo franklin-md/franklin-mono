@@ -47,6 +47,12 @@ On what Darcs's own patches are (the same day). Read by the agent in Darcs 2.18.
 - **The set of patches follows Darcs: add file, remove file, hunk, binary.** "My crate today is what I presented, but what does Darks present? That's, I think, the most important thing." Then, on the set above: "I think this looks good. We just don't do token replace and change pref. I agree with move as a to do." So a create or delete no longer carries the whole text, which replaces "Create and delete carry the whole text" under "Proposed". Until `Move` is built, a rename is a remove on one path and an add on another, each with its hunk.
 - **Folders.** "How about the add and Remove directory? Is that necessary, do you think? Maybe not." The agent's answer: not needed, because jj and git keep no folders; a folder exists while a file is in it. Left out.
 
+From the patch review on 2026-12-04, approved with “Implement”:
+
+- **Exact undo.** “This should be an invariant that we record and test in fast-check.” If a patch applies to a file, its inverse must restore that exact file, even when the patch was recorded against another file.
+- **Literal hunk text.** “1 string only.” Each side of a hunk is a single string with its line endings, anchored at the start of a one-based line. Deleting `"a\n"` fits both `"a\nb"` and `"a\n"`. Deleting the unterminated `"a"` requires a different hunk. Darcs 2.18.5 accepts the former hunk on `"a"` and rolls it back to `"a\n"`. The 300 Darcs comparison cases cover LF-terminated edits. [Darcs 2.18.5 hunk application](https://hackage.haskell.org/package/darcs-2.18.5/src/src/Darcs/Patch/Prim/V1/Apply.hs)
+- **Path and byte ownership.** Patches on a file and a descendant conflict, since the file can occupy the position the descendant needs as a directory. A binary patch captures its input bytes, and each application returns independent bytes.
+
 ## Proposed
 
 ### What a patch is
