@@ -31,12 +31,16 @@ export function renderSkillCatalog(
 	const entries: { line: string; description: string }[] = [];
 	for (const { name, description } of skills) {
 		const line = `\n- ${name}`;
+		// TODO: When the catalog cannot list every skill, give the model a way to
+		// load the rest, such as a skill search.
 		if (line.length > remaining) continue;
 		remaining -= line.length;
-		const singleLine = description.replace(/\s+/g, ' ').trim();
 		entries.push({
 			line,
-			description: shorten(singleLine, MAX_DESCRIPTION_LENGTH),
+			description: shorten(
+				formatDescription(description),
+				MAX_DESCRIPTION_LENGTH,
+			),
 		});
 	}
 	if (entries.length === 0) return '';
@@ -62,6 +66,16 @@ function sharedDescriptionLimit(lengths: number[], budget: number): number {
 		budget -= length;
 	}
 	return MAX_DESCRIPTION_LENGTH;
+}
+
+function formatDescription(description: string): string {
+	// Escaped like Claude Code's own skill listing, so a description cannot
+	// close the catalog's markup. Names are checked when parsed.
+	return description
+		.replace(/\s+/g, ' ')
+		.trim()
+		.replaceAll('<', '&lt;')
+		.replaceAll('>', '&gt;');
 }
 
 function shorten(description: string, limit: number): string {

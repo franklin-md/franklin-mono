@@ -342,6 +342,12 @@ name that cannot fit and continuing with the next skill. Descriptions share
 the remaining space, up to 1,536 characters each. If only names fit, the
 catalog lists names alone. If no name fits, the prompt omits the catalog.
 
+A skill name is limited to 64 characters and cannot contain control,
+invisible, private-use or unassigned characters, spaces other than the ASCII
+space, `<` or `>`. A skill whose name breaks these rules is invalid and is not
+listed or loaded. The catalog escapes `<` and `>` in descriptions, so a
+description cannot close the catalog's markup.
+
 ### Extension stores
 
 `api.registerStore(key, initial, sharing, codec?)` registers JSON state. Keys may
