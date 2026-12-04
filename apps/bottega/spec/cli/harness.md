@@ -29,6 +29,13 @@ In this lane's terminal, 2026-12-04 (dictated):
 - **Tests query repo state, not formatted text.** A comment on `repo.render()`: "Im worried that this will create tests that are fragile and depdennt on a particular formatting. I would prefer for tests to rely on repo state which should be queryable. It is that query language we need to think about".
 - **Too verbose.** "Ok I added comments but I dont feel like we are there yet, your artefacts are very very verbose". The page was rewritten the same day as a short plan around the client and the query: the same link. Points 3, 4, 10 and 11 below are replaced by it; its choices (return values, the query, who builds the client's writes) are open there.
 
+The same day, after the short page (dictated):
+
+- **`scratch` stays, and later behaves as `bot init`.** "Yeah, Scratch is fine. I think in the future, Scratch should probably do something like bot in it [`bot init`] workspace should behave exactly like that."
+- **Not a list of conflicted names with "megamerge" in it.** "I'm just not convinced about what state conflicted to equal mega marges. It seems a little funny." The page now checks what `commit` answers, and that `conflicts()` is empty.
+- **The client is a narrow version control system: jj plus the patch log.** "we'd actually think more of the bot client as just this like quite narrow version control system. Alter [auto] attribution doesn't happen yet here. It's all manual attribution, and that auto attribution happens through the bot client. So the i.e., the system is just like this version control system of Jujitsu plus the patch log idea. And that's all that this client maintains, and I feel like that can cover quite a bit of the syntax that the CLI will then implement."
+- **Client and subsystems: asked, leaning one way.** "I'm just wondering exactly like the subsystem idea in the CLI, and if somehow the two should track each other, or does it make more sense that the CLI's subsystems can use the bot client?" Proposed by the agent: the subsystems use the client, and the two do not track each other.
+
 Not said by the person: the plan's line "the harness grows with the lanes. Its first pass asserts what needs only jj" is the agent's proposal. The person answered the plan as a whole ("I think that makes sense"), not this line.
 
 ## Proposed
