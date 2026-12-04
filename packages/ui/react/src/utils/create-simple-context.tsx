@@ -1,4 +1,6 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
+
+import { createDefaultContext } from './create-default-context.js';
 
 /**
  * Factory for simple React contexts that hold a non-null value and throw
@@ -17,15 +19,13 @@ export function createSimpleContext<T>(
 	Provider: (props: { value: T; children: ReactNode }) => ReactNode,
 	useValue: () => T,
 ] {
-	const Context = createContext<T | null>(null);
-
-	function Provider({ value, children }: { value: T; children: ReactNode }) {
-		return <Context.Provider value={value}>{children}</Context.Provider>;
-	}
-	Provider.displayName = `${name}Provider`;
+	const [Provider, useContextValue] = createDefaultContext<T | null>(
+		name,
+		null,
+	);
 
 	function useValue(): T {
-		const value = useContext(Context);
+		const value = useContextValue();
 		if (value === null) {
 			throw new Error(`use${name} must be used inside a <${name}Provider>`);
 		}
