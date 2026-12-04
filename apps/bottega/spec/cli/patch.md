@@ -21,6 +21,13 @@ All from `../cli.md`, "The direction" and after, on 2026-12-03 unless a date is 
 - **Files.** "your file operations are delete and create file patches that are unrelated and can be swapped automatically. Line patches that are ... on different files can be swapped automatically within the same file, they can be commuted if they don't conflict, and if they do conflict, it goes to the agent."
 - **A swap that is not automatic is stated by the agent and kept.** "force the agent to specify what the commutation of these two would be ... for the future as well, in case you want to swap back again". Keeping it is the log's job. Checking that a stated swap is a true one is done here.
 
+In this lane's terminal, 2026-12-04 (dictated), on the open points:
+
+- **One hunk per patch.** "I think one hunk per patch to me makes sense."
+- **Lines and files that are not text, as proposed below.** "Yes, I agree with two."
+- **A patch has one attribution, and joining never mixes them.** "every single patch has attribution. You may group together patches into a combined patch of the same attribution, but you're never joining stuff together that have different attributions into one combined patch."
+- **Hunks and file patches.** "hunks are the changes that are made within a file, and then more or less we have add or delete to add or remove files themselves."
+
 ## Proposed
 
 ### What a patch is
@@ -105,9 +112,12 @@ Each becomes a test. The first eight are the cases tried in scratch repositories
 
 ## Open, for the person
 
-1. **One hunk per patch** (proposed), or one patch for a whole edit. With one patch per edit, an edit swaps as a whole or not at all.
-2. **Lines and files that are not text,** as proposed above.
-3. **The add-then-remove setting:** on by default (proposed). Codex's caution from the panel: the disk shows nothing, but A still has something it could commit.
-4. **Random tests:** add `fast-check` as a development dependency of this package (proposed). It reduces a failing case to the smallest one. The other way is a generator of our own with a seed.
-5. **How Darcs is asked.** Proposed: through its command line in a temp folder (record p, record q, ask Darcs to take p out), with the answers checked in so the tests run without Darcs. Not tried yet. Darcs is not installed here; it needs `brew install darcs`.
-6. **Lines that only touch.** They conflict for now. Allowing two replacements side by side, as Darcs does, is the note to come back to.
+Points 1 and 2 of the first list were settled on 2026-12-04 and are under "Decided".
+
+1. **The add-then-remove setting:** on by default (proposed). Codex's caution from the panel: the disk shows nothing, but A still has something it could commit. The person, 2026-12-04: "I didn't quite get the add then remove setting." To be explained again. It also has to fit "you're never joining stuff together that have different attributions".
+2. **Random tests:** add `fast-check` as a development dependency of this package (proposed). It reduces a failing case to the smallest one. The other way is a generator of our own with a seed. The person, 2026-12-04: "I don't get the random test point." To be explained again.
+3. **How Darcs is asked.** Proposed: through its command line in a temp folder (record p, record q, ask Darcs to take p out), with the answers checked in so the tests run without Darcs. Not tried yet. Darcs is not installed here; it needs `brew install darcs`.
+4. **Lines that only touch.** They conflict for now. Allowing two replacements side by side, as Darcs does, is the note to come back to.
+5. **A composite patch** (raised by the person, 2026-12-04, not settled). "you have another type of patch which is called a composite patch, which involves just a list of other patches, none of which conflict, importantly." "it's much easier to move that one patch back and forth, and to do swaps on it"; between two composite patches, "you have to basically do them a bit pairwise." Later in the same answer: "a combined patch is essentially a list of an ordered list of patches. Yeah, not entirely certain yet." The law the person expects: "if A conflicts, A in group one conflicts with B in group 2, then you know that you have to commute those 2, but that they will not conflict with anything else in either of the 2 Groups as an invariant." The agent's note (proposed): one hunk can touch two hunks of the other group (lines 5 to 10 against line 4 and line 11), so the unit to state is a group of hunks that touch, not always a pair.
+6. **An existing library in place of our own patch code** (raised by the person, 2026-12-04, not settled). "we're going to redefine our patch system from scratch. To me, that doesn't really make sense. I'd prefer to use an existing theory of patches library to somehow manage and maintain this and use its invariance." "There's diffs, isn't there a diff library that we can use?" This reopens "Written here, tested against Darcs" above. The agent's note: the `diff` package (9.0.0, already in the repository) makes hunks from two texts, applies them and inverts them; it has no swap. The panel of 2026-12-03 found no ready library for the swap (`../cli.md`).
+7. **Proposed by the agent, 2026-12-04, not answered yet:** joining a create or a delete with a hunk (create then hunk is a create; hunk then delete is a delete; create then delete is nothing); one normal form for a hunk (never empty, `old` and `new` share no first or last line); a stated swap is a list of patches on each side, either of which may be empty, and the same-effect check takes the starting text; a fourth kind of patch for a file that is not text, holding the old and new bytes; file modes and symlinks left out of this lane.
