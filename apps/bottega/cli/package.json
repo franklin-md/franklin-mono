@@ -1,0 +1,24 @@
+{
+	"name": "@franklin/bottega-cli",
+	"private": true,
+	"license": "Apache-2.0",
+	"version": "0.0.0",
+	"type": "module",
+	"bin": {
+		"bot": "./dist/main.js"
+	},
+	"files": [
+		"dist"
+	],
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"scripts": {
+		"build": "tsc -b tsconfig.json",
+		"typecheck": "tsc --noEmit -p tsconfig.json",
+		"test": "vitest run --passWithNoTests"
+	},
+	"dependencies": {
+		"commander": "15.1.0"
+	}
+}

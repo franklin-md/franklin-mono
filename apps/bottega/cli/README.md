@@ -1,0 +1,74 @@
+# @franklin/bottega-cli
+
+The `bot` command. This package holds the command line and, as later lanes add them, the model code behind it. It never imports from the app's UI.
+
+The spec is [`../spec/cli.md`](../spec/cli.md); how this package is organised was decided in [`../spec/cli/scaffold.md`](../spec/cli/scaffold.md).
+
+## Layout
+
+```
+src/
+  main.ts          process.argv in, exit code out
+  registry.ts      the one list of subsystems
+  run.ts           builds the command tree from the list, parses, returns an exit code
+  subsystem/       types.ts: what a subsystem is
+  error.ts         BotError: a message and an exit code
+  context/         what a command is given: folder, environment, output
+  <subsystem>/     one folder per subsystem
+```
+
+## Adding a subsystem
+
+A subsystem is a name and a `register` function that attaches its commands to the root with [commander](https://github.com/tj/commander.js). Give it a folder, export the subsystem from the folder's `index.ts`, and add it to the list in `src/registry.ts`. No other file changes.
+
+```ts
+// src/review/index.ts
+import type { Subsystem } from '../subsystem/types.js';
+
+export const review: Subsystem = {
+	name: 'review',
+	register(root, context) {
+		const group = root.command('review').description('Mark hunks seen');
+		group
+			.command('seen')
+			.argument('<hunk...>')
+			.action((hunks: string[]) => {
+				context.output.write(`${hunks.length} seen\n`);
+			});
+	},
+};
+```
+
+Rules for a subsystem:
+
+- **Use the context.** A command prints through `context.output` and reads the folder and environment from `context`. It never touches `process` or `console`, so a test can run it and read what it printed.
+- **Throw `BotError` to stop.** `run` prints `error: <message>` on one line and returns the error's exit code. Do not call `process.exit`.
+- **Commands call the model, never the reverse.** A subsystem that needs another's logic imports its model code, not its commands.
+- **Arguments first, lists last.** A list option such as `--parents <branch...>` takes every word up to the next option, so write `bot branch depend add feat --parents main api --children ui`.
+- **Hide a command from help** with `root.command('name', { hidden: true })`.
+
+## Testing a command
+
+```ts
+const context = createMemoryContext({ cwd: '/repo' });
+const exitCode = await run(['review', 'seen', 'r1'], context, [review]);
+expect(context.stdout()).toBe('1 seen\n');
+```
+
+## Running it
+
+`bot` is not on PATH and is tried only in scratch repositories; `ojj` remains the tool for this repository. After `npm run build` at the repository root:
+
+```bash
+node apps/bottega/cli/dist/main.js --help
+```
+
+## Start time
+
+`bot` will be called by a hook on every tool call, so its cold start is tracked here. Each later lane that adds commands should measure again and add a row.
+
+| Date | What was registered | `bot --help` | Bare `node -e ""` |
+| --- | --- | --- | --- |
+| 2026-12-04 | Empty registry, commander 15.1.0 | 34.2 ms | 20.7 ms |
+
+Measured as the median of 30 runs after 3 warm-up runs, each started with `spawnSync`, on an Apple M2 Pro with Node 22.19.0, with the machine under heavy load (load average 23).

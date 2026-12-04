@@ -7,6 +7,7 @@
 		"packages/extensions/*",
 		"packages/ui/*",
 		"apps/*",
+		"apps/bottega/*",
 		"apps/shared/*"
 	],
 	"engines": {
