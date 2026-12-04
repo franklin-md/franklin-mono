@@ -25,6 +25,9 @@ How the CLI package is organised, and how a subsystem adds its own commands to `
   - "The way that you parse the next symbol kind of depends on where you are in this tree. You should have a way to extend the tree, i.e., add new endpoints with their own parsers, and once they're parsed, they just get dispatched."
   - "That's a very rough idea of how I think it should be built, and the idea of a subsystem is just a new set of endpoints."
   - "I just wonder if there are like, is a CLI builder that allows you to say like, basically, to extend a CLI, you basically want to say what the new endpoints are."
+- **Commander reads the command line** (2026-12-04, dictated, after the research below). "It seems that Commander is a more popular library and more flexible, and I don't mind having a second package for types in the future." The lane's agent had picked stricli and agrees with commander: it keeps the agreed form `--parents a b`, which stricli does not accept.
+- **The commands are composed in code, in this repository** (2026-12-04, dictated). "I don't need commands found from files or plugins. I'm okay, rather, just to have the CLI be composed in this way, and then for now, we just extend in one code repo, like what all the features of the CLI are. We should, we can have later a way to dynamically have different plugins."
+- **Not `@franklin/extensibility`** (2026-12-04, dictated). "I don't think we need extensibility for that at all for this."
 - **The command groups** are agreed (`../cli.md`, "The command groups"): workspace, branch, agent, review, attribution.
 
 ## Proposed
@@ -58,7 +61,8 @@ apps/bottega/cli/
 - **Model code never imports commands.** Inside a subsystem the commands call the model, not the other way. The app can then use the model without the command line.
 - **A command is given its surroundings**, the folder, the environment and where output goes, and reads none of them itself. Tests then run `bot` in the test's own process and read what it printed.
 - **Built with `tsc -b`**, as the repository is. `ojj` runs its TypeScript through `tsx` on every call; `bot` will be called by a hook on every tool call, so it runs built JavaScript. The lane measures how long `bot --help` takes from a cold start and records it, so later lanes can see if they slow it.
-- **Dependencies.** Nothing is imported from Franklin in this lane (decided). Whether options are read with Node's own `util.parseArgs` or a library is open (see "Open", 2).
+- **Dependencies.** Nothing is imported from Franklin in this lane (decided). The command line is read by `commander` (decided), with `@commander-js/extra-typings` for typed options if the lane needs it.
+- **Research behind the choice** (an Opus subagent, 2026-12-04; its timings were not re-run). The design the person described is the usual one, a tree of commands registered in code, as in cobra, clap, click and commander. One `--help` from a cold start, with bare Node at 22 ms: a tree of our own on `util.parseArgs` 26 ms, stricli 29 ms, commander 35 ms, yargs 72 ms, oclif 85 ms, Effect 204 ms. Commander loads every command on each call, and a list option takes every word up to the next option, so an argument written after `--parents a b` is read as part of the list.
 - **Errors.** One error type carries the message for the agent and the exit code. A command throws it; `bin.ts` prints the message and exits.
 - **Output is plain text**, as `ojj`'s is.
 
@@ -71,7 +75,4 @@ apps/bottega/cli/
 
 ## Open, for the person
 
-Points 1, 2, 5 and 6 of the first list were settled on 2026-12-04 and are under "Decided". Two remain, and the person asked for research on both before deciding; the lane's agent started it the same day.
-
-1. **How a subsystem is added.** The person's direction is under "Decided": a tree of endpoints, each with its own parser, that a subsystem extends. Open: whether a library gives this, or `bot` has its own small command tree; and whether the list of subsystems is a plain list in `compose.ts` (proposed) or goes through Franklin's `@franklin/extensibility`, which the extensions pass can take up later.
-2. **Reading options:** Node's `util.parseArgs` (proposed), or a library. None is in the repository today. On 2026-12-02: "I want ideally a library I can depend on to do some of this work".
+Nothing is open. The six points of the first list were settled on 2026-12-04 and are under "Decided". The person has not yet said the lane is ready to build.
