@@ -1,15 +1,14 @@
 import { forwardRef, type ComponentType } from 'react';
 
-import { useLayoutSizes } from '../layout/provider.js';
 import { cn } from '../lib/cn.js';
 import { Button, type ButtonProps } from '../primitives/button.js';
 
-export const iconButtonSizes = {
-	xs: 'icon-xs',
-	sm: 'icon-sm',
-	md: 'icon-md',
-	lg: 'icon',
-} as const satisfies Record<string, NonNullable<ButtonProps['size']>>;
+const iconButtonSizes = {
+	xs: 'h-6 w-6',
+	sm: 'h-7 w-7',
+	md: 'h-8 w-8',
+	lg: 'h-9 w-9',
+} as const;
 
 export type IconButtonSize = keyof typeof iconButtonSizes;
 
@@ -23,14 +22,22 @@ export interface IconButtonProps extends Omit<
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
-	({ icon: Icon, iconClassName, variant = 'ghost', size, ...props }, ref) => {
-		const layout = useLayoutSizes();
+	(props, ref) => {
+		const {
+			icon: Icon,
+			iconClassName,
+			size = 'sm',
+			variant = 'ghost',
+			className,
+			...buttonProps
+		} = props;
 		return (
 			<Button
 				ref={ref}
 				variant={variant}
-				size={iconButtonSizes[size ?? layout.iconButton ?? 'sm']}
-				{...props}
+				size={null}
+				className={cn(iconButtonSizes[size], className)}
+				{...buttonProps}
 			>
 				<Icon className={cn('h-3.5 w-3.5', iconClassName)} />
 			</Button>

@@ -4,15 +4,15 @@ import { DENSITY_SIZES } from './defaults.js';
 import type { LayoutProviderProps, LayoutSizes } from './types.js';
 
 const ROOT_SIZES: LayoutSizes = {};
-const [LayoutSizeProvider, useLayoutSizes] = createDefaultContext(
+const [SizesProvider, useLayoutSizes] = createDefaultContext(
 	'LayoutSizes',
 	ROOT_SIZES,
 );
 export { useLayoutSizes };
 
 /**
- * Inherit per-control defaults, apply the density preset, then override
- * individual families with the supplied sizes.
+ * Publishes a region's control sizes. The density selects a preset and the
+ * supplied sizes override individual families. The region sets its own spacing.
  */
 export function LayoutProvider({
 	density,
@@ -28,10 +28,10 @@ export function LayoutProvider({
 		).filter(([, size]) => size !== undefined);
 		return { ...defaults, ...Object.fromEntries(overrides) };
 	}, [defaults, sizes]);
-	return <LayoutSizeProvider value={value}>{children}</LayoutSizeProvider>;
+	return <SizesProvider value={value}>{children}</SizesProvider>;
 }
 
 /** Floating surfaces use each control's standalone size. */
 export function LayoutReset({ children }: PropsWithChildren) {
-	return <LayoutSizeProvider value={ROOT_SIZES}>{children}</LayoutSizeProvider>;
+	return <SizesProvider value={ROOT_SIZES}>{children}</SizesProvider>;
 }

@@ -262,7 +262,7 @@ A layout can choose a shared size preset and override individual control familie
 | `button`     | `xs` (24px)      | `sm` (32px)      |
 | `iconButton` | `sm` (28px) | `md` (32px) |
 
-Each provider inherits the surrounding sizes, applies its density preset if supplied, then applies its own `sizes` per family. In the example, text buttons inherit `xs` and icon buttons inherit `md`. Layouts choose their own spacing.
+Each provider inherits the surrounding sizes, applies its density preset if supplied, then applies its own `sizes` per family. Composites opt in by reading `useLayoutSizes()` and passing a size to their primitive. In the example, Send and Stop both receive `md`. A bare `Button` or `IconButton` keeps its own default anywhere in the tree. Layouts choose their own spacing.
 
 An explicit `size` wins over the inherited variant. For example, `<PromptStopButton size="xs" />` renders a 24px square under either preset. Without a size from either source, each control uses its standalone default. A plain icon button is 28px, and Send and Stop are 32px. A control owns its glyph, shape and styling.
 

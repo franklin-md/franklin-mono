@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import type * as FranklinReact from '@franklin/react';
+import type { OAuthLoginState } from '@franklin/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type AuthEntriesMock = {
@@ -9,7 +9,7 @@ type AuthEntriesMock = {
 };
 
 type OAuthLoginMock = {
-	state: FranklinReact.OAuthLoginState;
+	state: OAuthLoginState;
 	handleLogin: () => Promise<void>;
 	remove: () => void;
 	reset: () => void;
@@ -23,8 +23,7 @@ const mocks = vi.hoisted(() => ({
 	reset: vi.fn<() => void>(),
 }));
 
-vi.mock('@franklin/react', async (importOriginal) => ({
-	...(await importOriginal<typeof FranklinReact>()),
+vi.mock('@franklin/react', () => ({
 	Icons: {
 		Claude: ({ className }: { className?: string }) => (
 			<svg className={className} data-testid="claude-icon" />
@@ -43,7 +42,7 @@ function setProviderState({
 	state,
 	isSignedIn = false,
 }: {
-	state: FranklinReact.OAuthLoginState;
+	state: OAuthLoginState;
 	isSignedIn?: boolean;
 }) {
 	mocks.useAuthEntries.mockReturnValue({

@@ -1,7 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Copy } from 'lucide-react';
 
-import { IconButton } from '../../src/components/icon-button.js';
 import { PromptStopButton } from '../../src/conversation/input/prompt-stop-button.js';
 import { PromptSubmitButton } from '../../src/conversation/input/prompt-submit-button.js';
 import { LayoutProvider } from '../../src/layout/provider.js';
@@ -14,7 +12,6 @@ function Row({ density }: RowProps) {
 		<LayoutProvider density={density}>
 			<div className="flex items-center gap-2">
 				<span className="w-24 text-xs text-muted-foreground">{density}</span>
-				<IconButton icon={Copy} aria-label="Copy" />
 				<PromptSubmitButton />
 				<PromptStopButton />
 			</div>

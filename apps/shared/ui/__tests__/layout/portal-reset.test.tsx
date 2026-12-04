@@ -68,7 +68,7 @@ describe('floating content under a compact layout', () => {
 		expect(heightOf('Inside')).toEqual(['h-8']);
 	});
 
-	it('forwards the Radix dialog props, handler, classes and ref to slotted popover content', () => {
+	it('forwards props and ref to the slotted section and resets compact controls inside it', () => {
 		const ref = createRef<HTMLDivElement>();
 		const click = vi.fn();
 		render(
@@ -96,6 +96,7 @@ describe('floating content under a compact layout', () => {
 		expect(content.classList.contains('custom-surface')).toBe(true);
 		fireEvent.click(content);
 		expect(click).toHaveBeenCalledOnce();
+		// Stop uses its standalone 32px size inside the portal, even with asChild.
 		expect(heightOf('Stop')).toEqual(['h-8']);
 	});
 });

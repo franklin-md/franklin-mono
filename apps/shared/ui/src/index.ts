@@ -29,6 +29,7 @@ export {
 	Button,
 	buttonVariants,
 	type ButtonProps,
+	type ButtonSize,
 } from './primitives/button.js';
 export {
 	Card,
@@ -115,7 +116,11 @@ export {
 	InspectDumpButton,
 	type InspectDumpButtonProps,
 } from './components/inspect-dump-button.js';
-export { IconButton, type IconButtonProps } from './components/icon-button.js';
+export {
+	IconButton,
+	type IconButtonProps,
+	type IconButtonSize,
+} from './components/icon-button.js';
 export { IconActionGroup } from './compact-popover/actions.js';
 export type {
 	IconAction,
