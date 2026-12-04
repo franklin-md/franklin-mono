@@ -59,12 +59,14 @@ function applyHunk(content: Content | undefined, hunk: Hunk): ApplyResult {
 	}
 	const lines = content.text.split('\n');
 	const start = hunk.line - 1;
-	const fits =
+	const compatible =
+		// The source range must fit within the file. An insertion may start at the end.
 		Number.isInteger(start) &&
 		start >= 0 &&
 		start + hunk.old.length <= lines.length &&
+		// Every old line must match the source line at the same position.
 		hunk.old.every((line, index) => lines[start + index] === line);
-	if (!fits) {
+	if (!compatible) {
 		return refused;
 	}
 	lines.splice(start, hunk.old.length, ...hunk.new);
