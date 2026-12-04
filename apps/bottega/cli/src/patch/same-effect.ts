@@ -1,9 +1,9 @@
 import { applyPatches } from './apply.js';
 import { contentEquals } from './equal.js';
-import type { Content, Patch } from './types.js';
+import type { ContentInput, Patch } from './types.js';
 
 export function sameEffect(
-	content: Content | undefined,
+	content: ContentInput | undefined,
 	a: readonly Patch[],
 	b: readonly Patch[],
 ): boolean {

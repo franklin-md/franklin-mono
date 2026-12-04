@@ -1,5 +1,6 @@
 import fc from 'fast-check';
 
+import { raw, text } from '../content.js';
 import { hunk } from '../patch.js';
 import type { Content, Hunk } from '../types.js';
 
@@ -14,7 +15,7 @@ export type Edits = {
 };
 
 /** A text of the given lines, each ending with a newline. */
-function text(lines: readonly string[]): string {
+function joinTerminatedLines(lines: readonly string[]): string {
 	return lines.map((line) => `${line}\n`).join('');
 }
 
@@ -27,7 +28,10 @@ function text(lines: readonly string[]): string {
 export function edits(names: readonly string[]): fc.Arbitrary<Edits> {
 	return fc.integer({ min: 0, max: 8 }).chain((count) => {
 		const lines = Array.from({ length: count }, (_, index) => `b${index + 1}`);
-		return hunksOn(lines, names).map((hunks) => ({ base: text(lines), hunks }));
+		return hunksOn(lines, names).map((hunks) => ({
+			base: joinTerminatedLines(lines),
+			hunks,
+		}));
 	});
 }
 
@@ -72,11 +76,9 @@ const anyText: fc.Arbitrary<string> = fc
 	.array(fc.constantFrom('a', 'b', 'c', '', '\r'), { maxLength: 12 })
 	.map((lines) => lines.join('\n'));
 
-/** What a path can hold: no file, text, or bytes that are not text. */
+/** Explicit raw bytes can hold any sequence, including empty or valid UTF-8. */
 export const anyContent: fc.Arbitrary<Content | undefined> = fc.oneof(
 	fc.constant(undefined),
-	anyText,
-	fc
-		.uint8Array({ minLength: 1, maxLength: 4 })
-		.map((bytes) => Uint8Array.of(0, ...bytes)),
+	anyText.map(text),
+	fc.uint8Array({ maxLength: 4 }).map(raw),
 );

@@ -8,7 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createPatchClient } from '../../client.js';
-import type { Content, Patch } from '../../types.js';
+import type { Patch } from '../../types.js';
 import { edits, path } from '../generators.js';
 import type { DarcsCase, DarcsCasesHeader, DarcsHunk } from './cases.js';
 import { casesFile } from './cases.js';
@@ -108,14 +108,14 @@ async function ask(
 	}
 }
 
-function text(content: Content | undefined, patch: Patch): string {
+function applyText(content: string, patch: Patch): string {
 	const result = patches.apply(content, patch);
-	if (!result.applies || typeof result.content !== 'string') {
+	if (!result.applies || result.content?.kind !== 'text') {
 		throw new Error(
 			`the generated patch does not apply: ${JSON.stringify(patch)}`,
 		);
 	}
-	return result.content;
+	return result.content.text;
 }
 
 describe.runIf(process.env.RECORD_DARCS === '1')(
@@ -133,8 +133,8 @@ describe.runIf(process.env.RECORD_DARCS === '1')(
 						if (p === undefined || q === undefined) {
 							throw new Error('edits gave fewer than two hunks');
 						}
-						const afterP = text(base, p);
-						return ask(base, afterP, text(afterP, q));
+						const afterP = applyText(base, p);
+						return ask(base, afterP, applyText(afterP, q));
 					});
 				cases.push(...(await Promise.all(batch)));
 			}

@@ -4,11 +4,21 @@
 // folder patches, `TokReplace` and `ChangePref` are left out; the brief is
 // apps/bottega/spec/cli/patch.md.
 
-/**
- * What a file holds: a string when it is text, its bytes when it is not.
- * A path with no file holds `undefined`.
- */
-export type Content = string | Uint8Array;
+export type TextContent = {
+	readonly kind: 'text';
+	readonly text: string;
+};
+
+export type RawContent = {
+	readonly kind: 'raw';
+	readonly bytes: Uint8Array;
+};
+
+/** An existing file holds text or raw bytes. A missing file is `undefined`. */
+export type Content = TextContent | RawContent;
+
+/** A string passed to a patch operation is shorthand for text content. */
+export type ContentInput = Content | string;
 
 /**
  * At `line`, counted from 1 as in Darcs, the lines `old` are replaced by the
@@ -89,10 +99,13 @@ export type PatchClient = {
 	/** The patches that take one path from `before` to `after`, in order. */
 	readonly diff: (
 		path: string,
-		before: Content | undefined,
-		after: Content | undefined,
+		before: ContentInput | undefined,
+		after: ContentInput | undefined,
 	) => Patch[];
-	readonly apply: (content: Content | undefined, patch: Patch) => ApplyResult;
+	readonly apply: (
+		content: ContentInput | undefined,
+		patch: Patch,
+	) => ApplyResult;
 	/** The patch that undoes `patch`. */
 	readonly invert: (patch: Patch) => Patch;
 	/** Swaps p then q into q′ then p′, or says they conflict. */
@@ -102,7 +115,7 @@ export type PatchClient = {
 	 * apply and leave the same content. Used to check a swap an agent states.
 	 */
 	readonly sameEffect: (
-		content: Content | undefined,
+		content: ContentInput | undefined,
 		a: readonly Patch[],
 		b: readonly Patch[],
 	) => boolean;

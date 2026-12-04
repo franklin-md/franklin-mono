@@ -22,6 +22,8 @@ src/
 
 `patch/` is model code with no commands: `createPatchClient()` gives `diff`, `apply`, `invert`, `commute` and `sameEffect` over Darcs's patches (a hunk, an empty file added or removed, a whole-file change for a file that is not text). The brief, with what was decided, is [`../spec/cli/patch.md`](../spec/cli/patch.md).
 
+`patches.diff('f', 'one', text('two'))` accepts a plain string on either side as shorthand for tagged text. Use `raw(bytes)` for a whole-file byte change or `fileContent(bytes)` to detect UTF-8 text. Successful application returns tagged content (`{ kind: 'text', text }` or `{ kind: 'raw', bytes }`), or `undefined` when the file is absent.
+
 The tests in `src/patch/__tests__/darcs/` compare the hunks and swap results with Darcs's own answers for 300 pairs of edits. The cases in `cases.jsonl` run without Darcs. To record them again, run this from the CLI package with Darcs installed (`brew install darcs`):
 
 ```bash

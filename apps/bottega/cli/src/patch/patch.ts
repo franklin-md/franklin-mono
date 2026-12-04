@@ -1,4 +1,5 @@
-import type { AddFile, Binary, Content, Hunk, RmFile } from './types.js';
+import { toContent } from './content.js';
+import type { AddFile, Binary, ContentInput, Hunk, RmFile } from './types.js';
 
 export function hunk(
 	path: string,
@@ -19,8 +20,13 @@ export function rmFile(path: string): RmFile {
 
 export function binary(
 	path: string,
-	old: Content,
-	replacement: Content,
+	old: ContentInput,
+	replacement: ContentInput,
 ): Binary {
-	return { kind: 'binary', path, old, new: replacement };
+	return {
+		kind: 'binary',
+		path,
+		old: toContent(old),
+		new: toContent(replacement),
+	};
 }

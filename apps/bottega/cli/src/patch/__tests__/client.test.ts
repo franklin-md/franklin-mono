@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { fileContent } from '../content.js';
+import { applyPatches } from '../apply.js';
+import { fileContent, raw, text } from '../content.js';
 import { createPatchClient } from '../client.js';
 import { addFile, binary, hunk, rmFile } from '../patch.js';
 
 const patches = createPatchClient();
 // A path with no file holds `undefined`.
 const noFile = undefined;
-const bytes = Uint8Array.of(0, 1, 2);
-const otherBytes = Uint8Array.of(0, 9);
+const bytes = raw(Uint8Array.of(0, 1, 2));
+const otherBytes = raw(Uint8Array.of(0, 9));
 
 describe('diff', () => {
 	it('gives one hunk per run of changed lines, each counted after the ones before', () => {
@@ -21,7 +22,21 @@ describe('diff', () => {
 	it('gives nothing for an unchanged file', () => {
 		expect(patches.diff('f', 'a\n', 'a\n')).toEqual([]);
 		expect(patches.diff('f', noFile, undefined)).toEqual([]);
-		expect(patches.diff('f', bytes, Uint8Array.of(0, 1, 2))).toEqual([]);
+		expect(patches.diff('f', bytes, raw(Uint8Array.of(0, 1, 2)))).toEqual([]);
+	});
+
+	it('accepts a string wherever it accepts explicit text', () => {
+		const edit = hunk('f', 1, ['one'], ['two']);
+		expect(patches.diff('f', 'one', text('two'))).toEqual([edit]);
+		expect(patches.diff('f', text('one'), 'two')).toEqual([edit]);
+		expect(patches.apply(text('one'), edit)).toEqual({
+			applies: true,
+			content: text('two'),
+		});
+		expect(applyPatches('one', [])).toEqual({
+			applies: true,
+			content: { kind: 'text', text: 'one' },
+		});
 	});
 
 	it('treats a missing final newline as a change to the last line', () => {
@@ -67,7 +82,7 @@ describe('apply', () => {
 	it('applies a hunk only where its old lines are exactly there', () => {
 		expect(patches.apply('a\nb\n', hunk('f', 2, ['b'], ['B']))).toEqual({
 			applies: true,
-			content: 'a\nB\n',
+			content: text('a\nB\n'),
 		});
 		expect(patches.apply('a\nc\n', hunk('f', 2, ['b'], ['B']))).toEqual({
 			applies: false,
@@ -86,7 +101,7 @@ describe('apply', () => {
 	it('adds a file only where there is none, and removes only an empty one', () => {
 		expect(patches.apply(noFile, addFile('f'))).toEqual({
 			applies: true,
-			content: '',
+			content: text(''),
 		});
 		expect(patches.apply('', addFile('f'))).toEqual({
 			applies: false,
@@ -103,7 +118,7 @@ describe('apply', () => {
 	it('replaces binary content only when the old content is there', () => {
 		const change = binary('f', bytes, otherBytes);
 
-		expect(patches.apply(Uint8Array.of(0, 1, 2), change)).toEqual({
+		expect(patches.apply(raw(Uint8Array.of(0, 1, 2)), change)).toEqual({
 			applies: true,
 			content: otherBytes,
 		});
@@ -155,21 +170,19 @@ describe('sameEffect', () => {
 
 describe('fileContent', () => {
 	it('reads UTF-8 with no NUL byte as text, and anything else as bytes', () => {
-		expect(fileContent(new TextEncoder().encode('é\n'))).toBe('é\n');
+		expect(fileContent(new TextEncoder().encode('é\n'))).toEqual(text('é\n'));
 		expect(fileContent(Uint8Array.of(0x61, 0, 0x62))).toEqual(
-			Uint8Array.of(0x61, 0, 0x62),
+			raw(Uint8Array.of(0x61, 0, 0x62)),
 		);
 		expect(fileContent(Uint8Array.of(0xff, 0xfe))).toEqual(
-			Uint8Array.of(0xff, 0xfe),
+			raw(Uint8Array.of(0xff, 0xfe)),
 		);
-		expect(fileContent(new Uint8Array())).toBe('');
+		expect(fileContent(new Uint8Array())).toEqual(text(''));
 	});
 
 	it('keeps a byte-order mark, so the text comes back byte for byte', () => {
 		const marked = Uint8Array.of(0xef, 0xbb, 0xbf, 0x61);
 
-		expect(new TextEncoder().encode(fileContent(marked) as string)).toEqual(
-			marked,
-		);
+		expect(fileContent(marked)).toEqual(text('\uFEFFa'));
 	});
 });

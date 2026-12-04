@@ -1,30 +1,33 @@
 import { diffArrays } from 'diff';
 
+import { text, toContent } from './content.js';
 import { contentEquals } from './equal.js';
 import { addFile, binary, hunk, rmFile } from './patch.js';
-import type { Content, Hunk, Patch } from './types.js';
+import type { Content, ContentInput, Hunk, Patch } from './types.js';
 
 // As in Darcs: a new file is an empty file and then a hunk with its text; a
 // removed file is a hunk that takes its text away and then the removal.
 export function diffFile(
 	path: string,
-	before: Content | undefined,
-	after: Content | undefined,
+	beforeInput: ContentInput | undefined,
+	afterInput: ContentInput | undefined,
 ): Patch[] {
+	const before = toContent(beforeInput);
+	const after = toContent(afterInput);
 	if (before === undefined) {
 		return after === undefined
 			? []
-			: [addFile(path), ...diffContent(path, '', after)];
+			: [addFile(path), ...diffContent(path, text(''), after)];
 	}
 	if (after === undefined) {
-		return [...diffContent(path, before, ''), rmFile(path)];
+		return [...diffContent(path, before, text('')), rmFile(path)];
 	}
 	return diffContent(path, before, after);
 }
 
 function diffContent(path: string, before: Content, after: Content): Patch[] {
-	if (typeof before === 'string' && typeof after === 'string') {
-		return diffText(path, before, after);
+	if (before.kind === 'text' && after.kind === 'text') {
+		return diffText(path, before.text, after.text);
 	}
 	return contentEquals(before, after) ? [] : [binary(path, before, after)];
 }

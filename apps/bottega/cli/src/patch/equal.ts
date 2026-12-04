@@ -5,11 +5,15 @@ export function contentEquals(
 	a: Content | undefined,
 	b: Content | undefined,
 ): boolean {
-	if (typeof a === 'string' || typeof b === 'string' || a === undefined) {
+	if (a === undefined || b === undefined) {
 		return a === b;
 	}
-	if (b === undefined || a.length !== b.length) {
-		return false;
+	if (a.kind === 'text') {
+		return b.kind === 'text' && a.text === b.text;
 	}
-	return a.every((byte, index) => byte === b[index]);
+	return (
+		b.kind === 'raw' &&
+		a.bytes.length === b.bytes.length &&
+		a.bytes.every((byte, index) => byte === b.bytes[index])
+	);
 }

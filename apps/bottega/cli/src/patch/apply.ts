@@ -1,5 +1,12 @@
+import { text, toContent } from './content.js';
 import { contentEquals } from './equal.js';
-import type { ApplyResult, Content, Hunk, Patch } from './types.js';
+import type {
+	ApplyResult,
+	Content,
+	ContentInput,
+	Hunk,
+	Patch,
+} from './types.js';
 
 const refused: ApplyResult = { applies: false };
 
@@ -10,16 +17,19 @@ function applied(content: Content | undefined): ApplyResult {
 // A patch applies only where what it replaces is exactly there; nothing is
 // found by context or fuzz.
 export function applyPatch(
-	content: Content | undefined,
+	input: ContentInput | undefined,
 	patch: Patch,
 ): ApplyResult {
+	const content = toContent(input);
 	switch (patch.kind) {
 		case 'hunk':
 			return applyHunk(content, patch);
 		case 'addfile':
-			return content === undefined ? applied('') : refused;
+			return content === undefined ? applied(text('')) : refused;
 		case 'rmfile':
-			return content === '' ? applied(undefined) : refused;
+			return content?.kind === 'text' && content.text === ''
+				? applied(undefined)
+				: refused;
 		case 'binary':
 			return content !== undefined && contentEquals(content, patch.old)
 				? applied(patch.new)
@@ -29,10 +39,10 @@ export function applyPatch(
 
 // Applies patches in order and stops at the first that does not fit.
 export function applyPatches(
-	content: Content | undefined,
+	content: ContentInput | undefined,
 	patches: readonly Patch[],
 ): ApplyResult {
-	let current = content;
+	let current = toContent(content);
 	for (const patch of patches) {
 		const result = applyPatch(current, patch);
 		if (!result.applies) {
@@ -44,10 +54,10 @@ export function applyPatches(
 }
 
 function applyHunk(content: Content | undefined, hunk: Hunk): ApplyResult {
-	if (typeof content !== 'string') {
+	if (content?.kind !== 'text') {
 		return refused;
 	}
-	const lines = content.split('\n');
+	const lines = content.text.split('\n');
 	const start = hunk.line - 1;
 	const fits =
 		Number.isInteger(start) &&
@@ -58,5 +68,5 @@ function applyHunk(content: Content | undefined, hunk: Hunk): ApplyResult {
 		return refused;
 	}
 	lines.splice(start, hunk.old.length, ...hunk.new);
-	return applied(lines.join('\n'));
+	return applied(text(lines.join('\n')));
 }
