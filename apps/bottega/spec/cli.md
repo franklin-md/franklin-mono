@@ -606,6 +606,42 @@ Open, for this discussion:
 9. **What else must hold before a hunk can be committed,** beyond being attributed to one branch.
 10. **Nothing checks a branch on its own.** A hunk committed to the wrong branch is not noticed while the workspace builds (the person's worry in their notes; Cautions 39).
 
+## Building this pass: the lanes (2026-12-04)
+
+Said by the person (2026-12-04, dictated), on a first plan of lanes the agent proposed:
+
+- **Scratch repositories only.** "I totally agree for one. It's just Scratch repositories"; when testing, "just set up a really simple configuration of what this really simple repository would look like, and then you write it all to temp".
+- **`ojj` keeps running meanwhile.** "the expectation is that while we're working on this, OJJ should continue to run, and only until we're kind of done with everything, will we start to look to transition from OJJ to bot".
+- **The lane `bottega` holds the spec only.** "Let's just keep Bottega for now as just the folder with the lane with the sort of spec." To change the spec from another lane, "the agent has to just switch to the Bottega branch, make the change there, and switch back." (Also in `AGENTS.md`.)
+- **`bot-scaffold`.** It "should focus firstly on how we organize this CLI package. One, that's responsibility one, and support like potentially these subsystems."
+- **Patch and log.** "that does make sense."
+- **The harness is its own lane, and this is its first pass.** "it's fair to have bot harnesses separate to it, where the idea is that you make actual changes, and then those should be picked up for real. It'll be like sort of the first harness pass because ... the test harness presumably wants to make some assertions that are very specific to this design. For example what is the end state".
+- **What the harness asserts.** "You'd, you would want basically to test a lot of the invariance that we have. Like one invariant is No conflicts. Another invariant is that applying everything in the log to the mega merge gives you the current working directory state minus any ignores, and then also the commit role [rule], but we have to do that later."
+- **Missing from the first plan.** "There's obviously a lot to do with in each of these, like the representation, like file format, which we haven't discussed. We haven't discussed really creating agents from all these and attributing to agents, and then the init place that should presumably be a lane."
+- **Not clear yet.** "I'm not quite sure what bot graph does. I know bot commit is sort of a big step for us, so is bot sync. We haven't done really bot agents or the whole attribution system."
+
+The lanes as the agent now proposes them (not decided). Each depends on the lanes named, so each one's agent sees their code.
+
+| Lane | Depends on | What it is for |
+| --- | --- | --- |
+| `bottega` | `main` | The spec and nothing else |
+| `bot-scaffold` | `bottega` | How the CLI package is organised; the `bot` command; groups of commands that a subsystem adds |
+| `bot-patch` | `bot-scaffold` | A patch and what is done to it with no jj: apply, coalesce, swap. Compared with Darcs in tests |
+| `bot-log` | `bot-patch` | The ordered log of patches, each with its branch: append, coalesce, bring a branch's patches to the start, keep stated swaps |
+| `bot-harness` | `bot-scaffold` | A repository in a temp folder with a simple configuration; real edits; assertions of the invariants |
+| `bot-jj` (first proposed as `bot-graph`) | `bot-harness` | The only code that runs jj: reads the branches, their dependencies and the megamerge; puts a patch on a head and rebases; lists the conflicted commits and the branches that hold those lines; changes a dependency; publishes or undoes |
+| `bot-init` | `bot-jj` | `bot init` for the workspace. Hooks and skills wait for their own discussion |
+| `bot-attribution` | `bot-log`, `bot-init` | Which agent is on which branch; turning a real edit into a patch for that branch, which is what the hook calls; finding edits no one recorded |
+| `bot-commit` | `bot-attribution` | The commit procedure |
+| `bot-sync` | `bot-commit` | Sync on an empty log |
+
+Agent's proposals on what was missing (not decided):
+
+- **Representation.** What a patch and a log entry are in memory belongs to `bot-patch` and `bot-log`. The agent writes a short brief for each lane on `bottega` (what it is for, its representation, its operations, its invariants, its scenarios, what is open), and the person reads it before that lane starts.
+- **The file format** can wait for the move from `ojj`. Until then each lane that keeps state stores it in a plain file behind a small interface, marked provisional. Something has to be stored even in a scratch repository, since every `bot` call is a new process.
+- **Agents.** Here an agent is an id on a branch. Starting an agent in a terminal is the agent-management pass that follows this one (SPEC.md, decision 6).
+- **The harness grows with the lanes.** Its first pass asserts what needs only jj: no conflicted commit. The lane that builds the log adds the assertion on the log, and the commit lane adds the commit rule.
+
 ## To do, named by the person (2026-12-03)
 
 - **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
