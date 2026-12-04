@@ -689,6 +689,12 @@ Agent's notes for the lanes that follow (proposed, not decided):
 
 - jj treats neighbouring lines as a conflict (open point 6 of "Open, for this discussion"). So two patches that swap in the log by Darcs's rule can still conflict when one of them is put on a branch's head. The briefs of `bot-jj` and `bot-commit` have to say what happens then.
 - With joining put off, the brief of `bot-log` starts from a log that only appends and reorders.
+- **A case for the brief of `bot-commit`: clean tips can hide conflicted ancestors.** Reported by another agent in this workspace (2026-12-04, a handoff message; not said by the person). It is a live instance of Cautions 19 and of steps 5 to 7 of "The steps of `bot commit` under this direction" above.
+  - What happened here: a commit on the layout provider's lane rebased the lanes `compact-chat-prompt` and `inbox-composer-density`, which already depended on it. Later repair commits gave both tips and the megamerge the expected files, but the older commits `wrqxnpqp` and `vowqmpuo` stayed conflicted. Checked by this lane's agent the same day, read only: both are conflicted, both are under the megamerge, and the megamerge is clean.
+  - Its trial, as reported (scratch, real jj 0.47.1, the two files from history; not re-run here): repair commits on top left two conflicted ancestors; resolving in the original commits gave the same files and no conflicted ancestor.
+  - A second form it reports, with no repair commit at all: the parent changes A to D while the child changes A to B and back to A. The tip is clean and the commit in the middle is conflicted.
+  - The trial of 2026-12-03 above saw the same thing from the other side: with `jj absorb` as the rule, 4 of 79 cases did not come out clean, and in the two looked at the megamerge was right and an older commit was left conflicted.
+  - What it asks of `bot commit` (proposed): before a candidate is published, check both that the megamerge equals C′ and that every commit on the managed lanes' histories is free of conflicts, not only the tips. So invariant 2 alone does not show invariant 3. Add a test of the failing case which shows that the graph published before is still intact.
 
 ## To do, named by the person (2026-12-03)
 
