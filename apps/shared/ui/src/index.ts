@@ -10,12 +10,26 @@ export {
 	type ApplicationProviderProps,
 } from './application-context.js';
 
+// layout
+export { DENSITY_SIZES } from './layout/defaults.js';
+export {
+	LayoutProvider,
+	LayoutReset,
+	useLayoutSizes,
+} from './layout/provider.js';
+export type {
+	Density,
+	LayoutSizes,
+	LayoutProviderProps,
+} from './layout/types.js';
+
 // primitives (shadcn/radix base components)
 export { Badge, badgeVariants, type BadgeProps } from './primitives/badge.js';
 export {
 	Button,
 	buttonVariants,
 	type ButtonProps,
+	type ButtonSize,
 } from './primitives/button.js';
 export {
 	Card,
@@ -102,7 +116,11 @@ export {
 	InspectDumpButton,
 	type InspectDumpButtonProps,
 } from './components/inspect-dump-button.js';
-export { IconButton, type IconButtonProps } from './components/icon-button.js';
+export {
+	IconButton,
+	type IconButtonProps,
+	type IconButtonSize,
+} from './components/icon-button.js';
 export { IconActionGroup } from './compact-popover/actions.js';
 export type {
 	IconAction,
@@ -179,6 +197,7 @@ export {
 export { SharedPromptAgentControl } from './conversation/input/shared-prompt-agent-control.js';
 export { PromptSurface } from './conversation/input/prompt-surface.js';
 export { PromptSubmitButton } from './conversation/input/prompt-submit-button.js';
+export { PromptStopButton } from './conversation/input/prompt-stop-button.js';
 export { ThinkingControl } from './conversation/input/thinking/control.js';
 export { ThinkingToggle } from './conversation/input/thinking-toggle.js';
 export { ModelPicker } from './conversation/input/model-selector/picker.js';

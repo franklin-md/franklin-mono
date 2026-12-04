@@ -187,6 +187,8 @@ Only rows in view render, using [TanStack Virtual](https://tanstack.com/virtual/
 
 `PromptSurface`, `PromptFooter`, `PromptFooterControls`, and `PromptSubmitButton` compose the same prompt appearance around host-owned input and submission behavior. `PromptContainer` adds chat's outer spacing; `PromptSurface` can also style an existing form with `asChild`.
 
+`PromptSubmitButton` and `PromptStopButton` are separate icon-only buttons. Their accessible names default to "Send" and "Stop"; pass `aria-label` to change them. `SharedPromptAgentControl` composes them with the headless `PromptAgentControl`, which shows Stop while a turn runs. Both size themselves from the surrounding [layout density](#layout-density).
+
 `ModelPicker` is a prebuilt recipe for the model and effort composition that Inbox, Quick Edit and chat share. The caller owns both values; the recipe owns only its popover's open state and does not read or change an active agent:
 
 ```tsx
@@ -239,6 +241,32 @@ Inbox supplies its persisted preferences and all supported reasoning levels, and
 queues submissions independently of chat. Standalone `ThinkingControl` and
 `ThinkingToggle` remain available for other compositions. Reusing the prompt
 surface does not require TipTap or mentions.
+
+## Layout density
+
+A layout can choose a shared size preset and override individual control families.
+
+```tsx
+<LayoutProvider density="compact" sizes={{ iconButton: 'md' }}>
+	<PromptAgentControl
+		send={<PromptSubmitButton />}
+		cancel={<PromptStopButton />}
+	/>
+</LayoutProvider>
+```
+
+`density="compact"` is shorthand for `sizes={DENSITY_SIZES.compact}`. Both presets contain the size variants accepted by each primitive.
+
+| Kind         | `compact`        | `comfortable`    |
+| ------------ | ---------------- | ---------------- |
+| `button`     | `xs` (24px)      | `sm` (32px)      |
+| `iconButton` | `sm` (28px) | `md` (32px) |
+
+Each provider inherits the surrounding sizes, applies its density preset if supplied, then applies its own `sizes` per family. Composites opt in by reading `useLayoutSizes()` and passing a size to their primitive. In the example, Send and Stop both receive `md`. A bare `Button` or `IconButton` keeps its own default anywhere in the tree. Layouts choose their own spacing.
+
+An explicit `size` wins over the inherited variant. For example, `<PromptStopButton size="xs" />` renders a 24px square under either preset. Without a size from either source, each control uses its standalone default. A plain icon button is 28px, and Send and Stop are 32px. A control owns its glyph, shape and styling.
+
+React context reaches through portals. `PopoverContent` and `DialogContent` reset inherited sizes so their controls use standalone defaults. Wrap other portal content in `LayoutReset` for the same behavior.
 
 ## Composing a compact popover
 
