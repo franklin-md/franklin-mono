@@ -1,4 +1,8 @@
 import { reduceExtensions } from '@franklin/extensibility';
+import type {
+	ConfigurationModule,
+	InferExtension,
+} from '@franklin/extensibility/module';
 import { describe, expect, it, vi } from 'vitest';
 import {
 	FILESYSTEM_ALLOW_ALL,
@@ -9,25 +13,12 @@ import {
 } from '@franklin/lib';
 import { compileCoreWithEnv } from '../../../testing/compile-ext.js';
 import type { ReconfigurableEnvironment } from '../../../modules/environment/api/types.js';
-import {
-	homeLocation,
-	projectLocation,
-} from '../../../utils/discovery/factory.js';
-import { skillSources } from '../configuration.js';
 import { createSkillsExtension } from '../extension.js';
-import { codexSkillSource } from '../sources/codex.js';
-import type { SkillSource } from '../types.js';
+import { claudeSkillLoader } from '../loaders/claude.js';
+import { codexSkillLoader } from '../loaders/codex.js';
 
 const HOME = '/Users/me' as AbsolutePath;
 const CWD = '/Users/me/vault' as AbsolutePath;
-
-const source: SkillSource = {
-	name: 'claude-code',
-	locations: [
-		projectLocation('.claude/skills'),
-		homeLocation('.claude/skills'),
-	],
-};
 
 function environment(filesystem: MemoryFilesystem): ReconfigurableEnvironment {
 	return {
@@ -44,18 +35,24 @@ function environment(filesystem: MemoryFilesystem): ReconfigurableEnvironment {
 	};
 }
 
-function seedSkill(fs: MemoryFilesystem, root: string, text: string): void {
-	const name = /name: (.+)/.exec(text)?.[1] ?? 'skill';
+function seedSkill(
+	fs: MemoryFilesystem,
+	root: string,
+	text: string,
+	name = /name: (.+)/.exec(text)?.[1] ?? 'skill',
+): void {
 	fs.seedDir(root as AbsolutePath);
 	fs.seed(`${root}/${name}/SKILL.md` as AbsolutePath, text);
 }
 
-function compile(fs: MemoryFilesystem, sources: SkillSource[] = [source]) {
+function compile(
+	fs: MemoryFilesystem,
+	loaders: readonly InferExtension<ConfigurationModule>[] = [
+		claudeSkillLoader(),
+	],
+) {
 	return compileCoreWithEnv(
-		reduceExtensions(
-			...sources.map((entry) => skillSources.of(entry)),
-			createSkillsExtension(),
-		),
+		reduceExtensions(...loaders, createSkillsExtension()),
 		environment(fs),
 	);
 }
@@ -169,13 +166,17 @@ describe('skills extension', () => {
 			const fs = new MemoryFilesystem();
 			seedSkill(fs, root, notes);
 			fs.seed(metadataPath, explicitOnly);
-			seedSkill(fs, joinAbsolute(HOME, '.agents', 'skills'), notes);
+			seedSkill(
+				fs,
+				joinAbsolute(HOME, '.agents', 'skills'),
+				notes + ' Home copy.',
+			);
 			seedSkill(
 				fs,
 				root,
 				'---\nname: pdf\ndescription: Read PDFs.\n---\nPDF instructions.',
 			);
-			const compiled = await compile(fs, [codexSkillSource()]);
+			const compiled = await compile(fs, [codexSkillLoader()]);
 
 			const prompt = await compiled.assembleSystemPrompt();
 			expect(prompt).toContain('- pdf: Read PDFs.');
@@ -186,6 +187,39 @@ describe('skills extension', () => {
 				'Unknown skill "notes". Available skills: pdf.',
 			);
 		});
+
+		it.each([
+			[
+				'Claude first',
+				[claudeSkillLoader(), codexSkillLoader()],
+				['- draft: Edit notes.'],
+				'Skill: draft\n\nInstructions.',
+			],
+			[
+				'Codex first',
+				[codexSkillLoader(), claudeSkillLoader()],
+				[],
+				'Unknown skill "draft". No skills are available.',
+			],
+		] as const)(
+			'uses the first installation of identical Markdown (%s)',
+			async (_case, loaders, entries, draftOutput) => {
+				const fs = new MemoryFilesystem();
+				const markdown = '---\ndescription: Edit notes.\n---\nInstructions.';
+				seedSkill(fs, joinAbsolute(CWD, '.claude/skills'), markdown, 'draft');
+				seedSkill(fs, root, markdown, 'notes');
+				fs.seed(metadataPath, explicitOnly);
+				const compiled = await compile(fs, loaders);
+
+				const prompt = await compiled.assembleSystemPrompt();
+				const draft = await callSkill(compiled, 'draft');
+				expect(
+					prompt.split('\n').filter((line) => line.startsWith('- ')),
+				).toEqual(entries);
+				expect(text(draft)).toBe(draftOutput);
+				expect((await callSkill(compiled, 'notes')).isError).toBe(true);
+			},
+		);
 
 		it.each([
 			['missing file', undefined],
@@ -200,7 +234,7 @@ describe('skills extension', () => {
 			const fs = new MemoryFilesystem();
 			seedSkill(fs, root, notes);
 			if (metadata !== undefined) fs.seed(metadataPath, metadata);
-			const compiled = await compile(fs, [codexSkillSource()]);
+			const compiled = await compile(fs, [codexSkillLoader()]);
 
 			expect(await compiled.assembleSystemPrompt()).toContain(
 				'- notes: Edit notes.',
@@ -218,7 +252,7 @@ describe('skills extension', () => {
 				'---\nname: notes\ndescription: Edit notes.\ndisable-model-invocation: true\n---\nSteps.',
 			);
 			fs.seed(metadataPath, 'policy:\n  allow_implicit_invocation: true');
-			const compiled = await compile(fs, [codexSkillSource()]);
+			const compiled = await compile(fs, [codexSkillLoader()]);
 
 			expect(await compiled.assembleSystemPrompt()).toBe('');
 			expect((await callSkill(compiled, 'notes')).isError).toBe(true);
@@ -227,7 +261,7 @@ describe('skills extension', () => {
 		it('checks the current policy on lookup after the catalog is pinned', async () => {
 			const fs = new MemoryFilesystem();
 			seedSkill(fs, root, notes);
-			const compiled = await compile(fs, [codexSkillSource()]);
+			const compiled = await compile(fs, [codexSkillLoader()]);
 			expect(await compiled.assembleSystemPrompt()).toContain(
 				'- notes: Edit notes.',
 			);

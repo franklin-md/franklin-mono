@@ -305,19 +305,22 @@ application handling.
 
 A skill is a folder holding a `SKILL.md`: YAML frontmatter with a `name` and a
 `description` of when to use it, followed by instructions. `skillsExtension`
-lists every discovered skill's name and description in the system prompt and
+lists each model-invocable skill's name and description in the system prompt and
 registers one `skill` tool that returns a skill's instructions, without
 frontmatter, by name. Skills are prompt-only: bundled scripts and reference
 files are not exposed yet.
 
-Sources declare where skills live and are registered as configuration:
+Each loader pairs a source (an ordered set of search locations) with a reader
+that turns a discovered file into a skill. Register the formats a host supports:
 
 ```ts
-skillSources.of(claudeCodeSkillSource()), // .claude/skills: project, user
-skillSources.of(codexSkillSource({ kinds: ['project'] })), // .agents/skills
+claudeSkillLoader(), // .claude/skills: project, user
+codexSkillLoader({ kinds: ['project'] }), // .agents/skills: project
 skillsExtension.extension,
 ```
 
+Custom formats can register `skillLoader.of({ source, read })`. The reader gets
+the environment filesystem and the file's source name, directory and Markdown text.
 Sources search every location kind they declare unless `kinds` narrows them.
 A `project` location covers the cwd and every parent up to the git root, or the
 cwd alone outside git. `home` locations are under the home directory, and the
@@ -325,10 +328,11 @@ cwd alone outside git. `home` locations are under the home directory, and the
 `<location>/<skill>/SKILL.md` through the environment filesystem, so unreadable
 locations are skipped.
 
-Merge policy: every skill is shown and no location shadows another.
-Byte-identical `SKILL.md` files appear once. When different skills share a
-name, the first wins, ordered by source registration and then project, home
-and absolute within a source. A `description` is required; `name` defaults to the folder name.
+For identical `SKILL.md` contents, only the first installation's reader and
+metadata apply. When different files produce the same skill name, the first
+valid skill wins, including its invocation policy. Registration order takes
+precedence, followed by location order (project, home, absolute for the built-in
+loaders). A `description` is required; `name` defaults to the folder name.
 Skills with `disable-model-invocation: true` are hidden from the model's catalog
 and by-name tool lookup. For Codex skills, setting `policy.allow_implicit_invocation: false`
 in the skill folder's optional [`agents/openai.yaml`](https://developers.openai.com/codex/skills/#optional-metadata)

@@ -1,5 +1,6 @@
 export { skillsExtension } from './bundle.js';
-export { skillSources } from './configuration.js';
-export { claudeCodeSkillSource } from './sources/claude-code.js';
-export { codexSkillSource } from './sources/codex.js';
+export { skillLoader } from './configuration.js';
+export { claudeSkillLoader } from './loaders/claude.js';
+export { codexSkillLoader } from './loaders/codex.js';
+export type { Skill, SkillFile, SkillLoaderConfiguration } from './types.js';
 export type { SkillToolOutput } from './result.js';

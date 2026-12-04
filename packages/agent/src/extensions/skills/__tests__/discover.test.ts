@@ -5,30 +5,24 @@ import {
 	type AbsolutePath,
 	type Filesystem,
 } from '@franklin/lib';
-import {
-	homeLocation,
-	projectLocation,
-} from '../../../utils/discovery/factory.js';
 import type { DiscoveryContext } from '../../../utils/discovery/types.js';
 import { discoverSkills } from '../discover.js';
-import type { SkillSource } from '../types.js';
+import { readCodexSkill } from '../readers/codex.js';
+import { readMarkdownSkill } from '../readers/markdown.js';
+import { claudeCodeSkillSource } from '../sources/claude-code.js';
+import { codexSkillSource } from '../sources/codex.js';
+import type { SkillLoaderConfiguration } from '../types.js';
 
 const HOME = '/Users/me' as AbsolutePath;
 const CWD = '/Users/me/vault' as AbsolutePath;
 
-const claude: SkillSource = {
-	name: 'claude-code',
-	locations: [
-		projectLocation('.claude/skills'),
-		homeLocation('.claude/skills'),
-	],
+const claude: SkillLoaderConfiguration = {
+	source: claudeCodeSkillSource(),
+	read: async (_fs, file) => readMarkdownSkill(file),
 };
-const agents: SkillSource = {
-	name: 'codex',
-	locations: [
-		projectLocation('.agents/skills'),
-		homeLocation('.agents/skills'),
-	],
+const agents: SkillLoaderConfiguration = {
+	source: codexSkillSource(),
+	read: readCodexSkill,
 };
 
 function context(filesystem: Filesystem): DiscoveryContext {

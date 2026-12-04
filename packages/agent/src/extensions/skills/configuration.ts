@@ -1,10 +1,10 @@
 import { createConfiguration } from '@franklin/extensibility/module';
-import type { SkillSource } from './types.js';
+import type { SkillLoaderConfiguration } from './types.js';
 
-export const skillSources = createConfiguration<
-	SkillSource,
-	readonly SkillSource[]
+export const skillLoader = createConfiguration<
+	SkillLoaderConfiguration,
+	readonly SkillLoaderConfiguration[]
 >({
-	name: 'skillSources',
-	combine: (sources) => sources,
+	name: 'skillLoader',
+	combine: (loaders) => loaders,
 });

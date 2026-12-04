@@ -6,16 +6,11 @@ import type {
 
 /**
  * A declarative place to find skills: each location is a directory whose
- * subdirectories hold a `SKILL.md`. A source can also read an invocation
- * policy from the discovered skill's directory.
+ * subdirectories hold a `SKILL.md`.
  */
 export type SkillSource = {
 	readonly name: string;
 	readonly locations: readonly DiscoveryLocation[];
-	readonly isExplicitOnly?: (
-		fs: Filesystem,
-		skillDirectory: AbsolutePath,
-	) => Promise<boolean>;
 };
 
 export type SkillSourceOptions = {
@@ -28,10 +23,18 @@ export type SkillSourceOptions = {
 
 /** A `SKILL.md` file found by discovery, before parsing. */
 export type SkillFile = {
-	readonly source: SkillSource;
-	readonly path: AbsolutePath;
-	readonly dirName: string;
+	readonly source: string;
+	readonly directory: AbsolutePath;
 	readonly text: string;
+};
+
+export type SkillLoaderConfiguration = {
+	readonly source: SkillSource;
+	/** Return undefined to skip a file. A rejected read fails discovery. */
+	readonly read: (
+		fs: Filesystem,
+		file: SkillFile,
+	) => Promise<Skill | undefined>;
 };
 
 export type Skill = {

@@ -99,9 +99,14 @@ export { environmentInfoExtension } from './environment-info/index.js';
 
 // Skills
 export {
-	claudeCodeSkillSource,
-	codexSkillSource,
-	skillSources,
+	claudeSkillLoader,
+	codexSkillLoader,
+	skillLoader,
 	skillsExtension,
 } from './skills/index.js';
-export type { SkillToolOutput } from './skills/index.js';
+export type {
+	Skill,
+	SkillFile,
+	SkillLoaderConfiguration,
+	SkillToolOutput,
+} from './skills/index.js';
