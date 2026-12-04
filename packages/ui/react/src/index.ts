@@ -1,4 +1,5 @@
 export { useAsync } from './utils/use-async.js';
+export { createDefaultContext } from './utils/create-default-context.js';
 export { createSimpleContext } from './utils/create-simple-context.js';
 export { useFirstMountEffect } from './utils/use-first-mount-effect.js';
 export { useElapsed } from './utils/use-elapsed.js';
