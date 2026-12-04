@@ -37,6 +37,7 @@
 		"@noble/hashes": "2.0.1",
 		"immer": "10.2.0",
 		"magic-bytes.js": "1.13.0",
+		"yaml": "2.9.0",
 		"zod": "4.3.6"
 	}
 }

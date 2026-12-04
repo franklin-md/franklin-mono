@@ -1,5 +1,6 @@
 import type { AbsolutePath, Filesystem } from '@franklin/lib';
 import { joinAbsolute } from '@franklin/lib';
+import { readOr } from './read-or.js';
 
 export async function probe(
 	fs: Filesystem,
@@ -9,13 +10,7 @@ export async function probe(
 	const results: AbsolutePath[] = [];
 	for (const probe of probes) {
 		const probedPath = joinAbsolute(path, probe);
-		let exists: boolean;
-		try {
-			exists = await fs.exists(probedPath);
-		} catch {
-			continue;
-		}
-		if (!exists) continue;
+		if (!(await readOr(() => fs.exists(probedPath), false))) continue;
 		results.push(probedPath);
 	}
 	return results;

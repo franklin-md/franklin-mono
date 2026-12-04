@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { AbsolutePath } from '@franklin/lib';
-import { walkUp } from '../discovery/walk-up.js';
+import { walkUp } from '../walk-up.js';
 
 describe('walkUp', () => {
 	it('walks up to endDir inclusive', async () => {

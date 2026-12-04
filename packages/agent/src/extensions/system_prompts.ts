@@ -79,3 +79,7 @@ export const setChatTitleDescription =
 
 export const spawnDescription =
 	'Spawn a child agent to perform a task. Provide a short task-derived name for display; the child runs to completion and returns its final response.';
+
+export const skillDescription = `Load a skill's instructions by name.
+Available skills and when to use them are listed in the system prompt under "Skills".
+Follow the returned instructions for the rest of the task.`;

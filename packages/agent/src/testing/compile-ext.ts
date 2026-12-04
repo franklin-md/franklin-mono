@@ -40,6 +40,7 @@ import {
 	type ToolRegistry,
 } from '../modules/core/tools/index.js';
 import { fallbackExecutionResult } from '../modules/core/tools/result.js';
+import { buildSystemPromptAssembler } from '../modules/core/context/system-prompt/assembler/index.js';
 import {
 	passThrough,
 	type MethodMiddleware,
@@ -390,6 +391,7 @@ export async function compileCoreWithEnv(
 	middleware: FullMiddleware;
 	ctx: EnvironmentRuntime & ConfigurationRuntime;
 	tools: ToolDefinition[];
+	assembleSystemPrompt: () => Promise<string>;
 }> {
 	const cell: { ctx?: EnvironmentRuntime & ConfigurationRuntime } = {};
 	const getCtx = (): CoreEnvironmentConfigurationRuntime => {
@@ -434,5 +436,13 @@ export async function compileCoreWithEnv(
 	const toolRegistry = createToolRegistry(registrations.tools);
 	const middleware = buildTestMiddleware(registrations, toolRegistry);
 	const tools = toolRegistry.definitions();
-	return { middleware, ctx: cell.ctx, tools };
+	const systemPrompt = buildSystemPromptAssembler(
+		registrations.handlersFor('systemPrompt'),
+	);
+	return {
+		middleware,
+		ctx: cell.ctx,
+		tools,
+		assembleSystemPrompt: () => systemPrompt.assemble(),
+	};
 }

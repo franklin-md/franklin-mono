@@ -301,6 +301,41 @@ application handling.
 
 **Current extension API**: Extensions primarily define handlers for agent tool requests — the application-side behavior that the agent can invoke. Future iterations may expose environment mutation methods to extensions as well.
 
+### Skills
+
+A skill is a folder holding a `SKILL.md`: YAML frontmatter with a `name` and a
+`description` of when to use it, followed by instructions. `skillsExtension`
+lists every discovered skill's name and description in the system prompt and
+registers one `skill` tool that returns a skill's instructions, without
+frontmatter, by name. Skills are prompt-only: bundled scripts and reference
+files are not exposed yet.
+
+Sources declare where skills live and are registered as configuration:
+
+```ts
+skillSources.of(claudeCodeSkillSource()), // .claude/skills: project, user
+skillSources.of(codexSkillSource({ kinds: ['project'] })), // .agents/skills
+skillsExtension.extension,
+```
+
+Sources search every location kind they declare unless `kinds` narrows them.
+A `project` location covers the cwd and every parent up to the git root, or the
+cwd alone outside git. `home` locations are under the home directory, and the
+`absolute` location is `/etc/codex/skills`. Discovery reads
+`<location>/<skill>/SKILL.md` through the environment filesystem, so unreadable
+locations are skipped.
+
+Merge policy: every skill is shown and no location shadows another.
+Byte-identical `SKILL.md` files appear once. When different skills share a
+name, the first wins, ordered by source registration and then project, home
+and absolute within a source. A `description` is required; `name` defaults to the folder name.
+Skills with `disable-model-invocation: true` are hidden until user invocation
+exists. Other frontmatter fields, such as `allowed-tools`, are ignored.
+
+The catalog is pinned once per session, like auto-loaded instructions. The
+tool rediscovers on each call, so edited instructions apply immediately and a
+removed skill reports as unknown with the available names.
+
 ### Extension stores
 
 `api.registerStore(key, initial, sharing, codec?)` registers JSON state. Keys may

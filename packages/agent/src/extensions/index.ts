@@ -96,3 +96,12 @@ export type {
 
 // Environment info
 export { environmentInfoExtension } from './environment-info/index.js';
+
+// Skills
+export {
+	claudeCodeSkillSource,
+	codexSkillSource,
+	skillSources,
+	skillsExtension,
+} from './skills/index.js';
+export type { SkillToolOutput } from './skills/index.js';

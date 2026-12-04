@@ -9,7 +9,7 @@ import {
 	type ToolRendererRegistryEntries,
 } from '@franklin/react';
 
-import { ToolSummary } from '../summary.js';
+import { ToolSummary, ToolSummaryBadge } from '../summary.js';
 
 type SpawnArgs = {
 	name: string;
@@ -46,9 +46,7 @@ function spawnDisplayName(args: { readonly name?: unknown }): string {
 function SpawnSummary({ args, block }: ToolRenderProps<SpawnArgs>) {
 	return (
 		<ToolSummary icon={Bot} label="Agent">
-			<span className="min-w-0 truncate rounded-sm bg-accent px-1.5 py-0.5 font-medium text-accent-foreground ring-1 ring-inset ring-ring/10">
-				{spawnDisplayName(args)}
-			</span>
+			<ToolSummaryBadge>{spawnDisplayName(args)}</ToolSummaryBadge>
 			<span className="ml-auto shrink-0 font-mono tabular-nums text-muted-foreground/60">
 				<SpawnDuration startedAt={block.startedAt} endedAt={block.endedAt} />
 			</span>

@@ -3,7 +3,6 @@ import {
 	MemoryFilesystem,
 	MemoryOsInfo,
 	type AbsolutePath,
-	type Filesystem,
 } from '@franklin/lib';
 import {
 	createConfigurationModule,
@@ -34,7 +33,12 @@ const defaultConfig: EnvironmentConfig = {
 	netConfig: { allowedDomains: [], deniedDomains: [] },
 };
 
-function createEnvironment(filesystem: Filesystem): ReconfigurableEnvironment {
+function createEnvironment(
+	filesystem: MemoryFilesystem,
+): ReconfigurableEnvironment {
+	seedSkill(filesystem, '/vault/.claude/skills', 'canvas', 'Edit canvases.');
+	seedSkill(filesystem, '/vault/.agents/skills', 'bases', 'Edit bases.');
+	seedSkill(filesystem, '/home/test/.claude/skills', 'deploy', 'Deploy.');
 	return {
 		filesystem,
 		process: { exec: vi.fn() },
@@ -53,7 +57,7 @@ async function drain(iterable: AsyncIterable<unknown>): Promise<void> {
 }
 
 describe('createChatExtensions', () => {
-	it('uses reference-backed read_file without exposing read_pdf', async () => {
+	it('registers the chat tools and lists vault skills in the system prompt', async () => {
 		const mock = createMockMiniACP({ defaultTurn: finishedTurn() });
 		const module = buildStateExtensionModule([
 			createCoreStateModule(mock.connector),
@@ -83,7 +87,12 @@ describe('createChatExtensions', () => {
 				}),
 			);
 
-			const names = mock.context().tools.map((tool) => tool.name);
+			const context = mock.context();
+			const names = context.tools.map((tool) => tool.name);
+			expect(names).toContain('skill');
+			expect(context.systemPrompt).toContain('- canvas: Edit canvases.');
+			expect(context.systemPrompt).toContain('- bases: Edit bases.');
+			expect(context.systemPrompt).not.toContain('deploy');
 			expect(names).toContain('read_file');
 			expect(names).toContain('edit_file');
 			expect(names).toContain('write_file');
@@ -101,3 +110,16 @@ describe('createChatExtensions', () => {
 		}
 	});
 });
+
+function seedSkill(
+	filesystem: MemoryFilesystem,
+	root: string,
+	name: string,
+	description: string,
+): void {
+	filesystem.seedDir(root as AbsolutePath);
+	filesystem.seed(
+		`${root}/${name}/SKILL.md` as AbsolutePath,
+		`---\nname: ${name}\ndescription: ${description}\n---\nSteps.\n`,
+	);
+}

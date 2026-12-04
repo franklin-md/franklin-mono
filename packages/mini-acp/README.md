@@ -570,7 +570,9 @@ Forking a session is creating a new agent connection and calling `setContext` wi
 - [ ] How MCP tool servers can be bridged: the application connects to MCP servers, translates their tool schemas into `ToolDefinition[]` for `setContext`, and routes `toolExecute` calls back through the MCP client.
 
 ### Skills
-- [ ] How application-defined skills (compound actions, slash commands) can be implemented as tools or as prompt-layer middleware without protocol changes.
+- [x] How application-defined skills (compound actions, slash commands) can be implemented as tools or as prompt-layer middleware without protocol changes.
+  - Model-invoked skills need no protocol change: the application lists skills in the system prompt and exposes a `skill` tool through ordinary `setContext` tool definitions and `toolExecute`. See the skills section of the [`@franklin/agent` README](../agent/README.md#skills).
+- [ ] User-invoked skills (slash commands) as prompt-layer middleware.
 
 ### AGENTS.md
 - [ ] How agent metadata and discovery could be layered on top of initialization or as an out-of-band mechanism.
