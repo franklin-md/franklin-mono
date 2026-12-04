@@ -48,6 +48,7 @@ export default tseslint.config(
 	},
 	{
 		files: [
+			'apps/bottega/**/*.{js,mjs,cjs,ts,mts,cts,tsx}',
 			'apps/demo/**/*.{js,mjs,cjs,ts,mts,cts,tsx}',
 			'apps/shared/**/*.{js,mjs,cjs,ts,mts,cts,tsx}',
 			'apps/obsidian/build/**/*.{js,mjs,cjs}',
