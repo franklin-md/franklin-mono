@@ -647,6 +647,12 @@ The person's answer (2026-12-04, typed): "I think that makes sense. I think in p
 - So the ten lanes stand, and each lane has a brief in `spec/cli/` that the person reads before the lane starts. Written so far: [`cli/scaffold.md`](cli/scaffold.md) and [`cli/patch.md`](cli/patch.md).
 - A lane that stores something has its file format discussed in its own brief, with the old format as the starting point (orca-jj SPEC; the files under `.jj/orca-jj/`). As the agent reads the plan, those lanes are `bot-log` (the log and the stated swaps), `bot-jj` (the marks on the base and megamerge commits), `bot-init` (the workspace's own record), `bot-attribution` (agents and sessions, and what the hooks record) and `bot-commit` (the lock and the kept answers). `bot-scaffold` and `bot-patch` store nothing.
 
+The person, after the first two briefs (2026-12-04, typed): "Go ahead and setup orchestrattion and then hand off to the lanes so I can discuss there the proposals".
+
+- Done the same day from `bottega`: the nine lanes were created with the dependencies in the table above. An agent was started on `bot-scaffold` and one on `bot-patch`, each told to put its brief's open points to the person first, record the answers in its brief, and build only when the person says the lane is ready.
+- The agent on `bottega` orchestrates: it waits on those agents and starts the next lanes in the order of their dependencies. Proposed, not decided: each later lane's agent drafts its own brief first and discusses it with the person there.
+- The scripts of the trials of 2026-12-03 are kept in `docs/trials/`, local only, for the lanes that build the harness, the jj side and commit.
+
 ## To do, named by the person (2026-12-03)
 
 - **How skills and hooks are updated.** "another to do for us to discuss is, again, the open question about how we can update skills and hooks, etc." Earlier the same day: "I don't see a user manually doing any of this, however, maybe occasionally, like, say there is an update, you, you may need to reinstall."
