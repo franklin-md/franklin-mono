@@ -1,4 +1,4 @@
-import { applyPatches } from './apply-all.js';
+import { applyPatches } from './apply.js';
 import { contentEquals } from './equal.js';
 import type { Content, Patch } from './types.js';
 

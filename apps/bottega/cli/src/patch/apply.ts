@@ -27,6 +27,22 @@ export function applyPatch(
 	}
 }
 
+// Applies patches in order and stops at the first that does not fit.
+export function applyPatches(
+	content: Content | undefined,
+	patches: readonly Patch[],
+): ApplyResult {
+	let current = content;
+	for (const patch of patches) {
+		const result = applyPatch(current, patch);
+		if (!result.applies) {
+			return result;
+		}
+		current = result.content;
+	}
+	return applied(current);
+}
+
 function applyHunk(content: Content | undefined, hunk: Hunk): ApplyResult {
 	if (typeof content !== 'string') {
 		return refused;

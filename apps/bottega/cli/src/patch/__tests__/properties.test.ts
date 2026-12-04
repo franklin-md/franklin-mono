@@ -2,7 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
 import { createPatchClient } from '../client.js';
-import { applyPatches } from '../apply-all.js';
+import { applyPatches } from '../apply.js';
 import type { Patch, Swapped } from '../types.js';
 import type { Edits } from './arbitraries.js';
 import { anyContent, edits } from './arbitraries.js';
