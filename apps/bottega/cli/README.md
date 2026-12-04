@@ -13,6 +13,10 @@ src/
   run.ts           builds the command tree from the list, parses, returns an exit code
   subsystem/       types.ts: what a subsystem is
   error.ts         BotError: a message and an exit code
+  result/          Result: { ok, value } or { ok, error }, what the client returns
+  client/          BotClient, the jj graph plus the patch log; checkRequirements
+  jj/              runJj, the one place that starts jj
+  scratch/         scratch(): a jj repository in a temp folder with a client on it
   context/         what a command is given: folder, environment, output
   patch/           patches as Darcs has them, and the swap rule; no commands
   <subsystem>/     one folder per subsystem
@@ -68,6 +72,22 @@ Rules for a subsystem:
 const context = createMemoryContext({ cwd: '/repo' });
 const exitCode = await run(['review', 'seen', 'r1'], context, [review]);
 expect(context.stdout()).toBe('1 seen\n');
+```
+
+## Testing version control code
+
+Tests call the client and check what it returns; the CLI is built on the same client. `scratch()` makes a jj repository in a temp folder, with the given files on `main` and jj reading only its own configuration, and returns a client for it. Tests that need jj skip when `checkRequirements()` fails:
+
+```ts
+const requirements = await checkRequirements();
+
+describe.skipIf(!requirements.ok)('branches', () => {
+	it('…', async () => {
+		const bot = await scratch({ files: { 'f.txt': 'a\nb\n' } });
+		// call the client, check what it returns
+		await bot.remove();
+	});
+});
 ```
 
 ## Running it
