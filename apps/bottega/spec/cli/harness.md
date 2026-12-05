@@ -50,6 +50,7 @@ In the second review, 2026-12-05, to the agent's two questions (should `failed` 
 
 - **Both, and one entry point to jj.** "Yes to both. I want just a very very simple public api for jj (1 entry point)".
 - **jj's 1 MiB output cap goes to `bot-jj`.** Asked whether `createJj` should raise it now or leave it to `bot-jj`: "bot jj can do."
+- **A temp folder left behind is not worth code.** On `scratch` leaving its temp folder behind when writing a test's file throws: "What about scratch creating in random temp folder on each attempt? Auto cleaned up right?" The agent checked: each `scratch` gets a new folder, macOS and most Linux systems empty the temp folder themselves, and Windows does not by default. It proposed dropping the item and landing; the person: "Time to land please".
 
 ## Proposed
 
@@ -114,7 +115,7 @@ export type BotClient = {
 
 ## Open, for the person
 
-A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided"). Open from the review, proposed by the agent and not yet discussed: `scratch` leaves its temp folder behind when writing a file throws, since it cleans up only when jj fails.
+Nothing for this lane. A machine without jj and the list of scenarios were settled on 2026-12-04, and the questions from both reviews by 2026-12-05 (see "Decided").
 
 For other lanes, noted here:
 
