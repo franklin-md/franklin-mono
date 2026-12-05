@@ -228,6 +228,25 @@ reverse-RPC tool calls and results. The `prompt()` stream alone ends at its
 first terminal. Franklin's core controller combines these streams internally,
 so its `runtime.prompt()` consumers still receive one logical turn.
 
+#### Why Mini-ACP keeps one stream per step
+
+A caller that collects one response can finish reading as soon as the response
+and its tool batch settle, even if the logical turn stays paused indefinitely.
+For example, the [compaction summarizer](../agent/src/modules/core/compaction/summarizers/chunked/summarize-chunk.ts)
+collects one response and treats an unexpected `stepEnd` as a failed summary.
+
+We considered keeping the original `prompt()` stream open and making
+`continue(): Promise<void>` acknowledge a request to resume. That would let
+the controller read one stream throughout the turn. Cancelling at a pause
+would deliver `turnEnd(Cancelled)` to the original reader. Today the caller
+must consume one more `continue()` stream to receive that final event.
+
+Revisit this choice if an audit shows most direct Mini-ACP callers need a
+whole-turn stream. Before switching, verify that single-response callers can
+finish on an unexpected pause and that disconnecting a client releases a paused
+turn while the [RPC server](../lib/src/transport/jsonrpc/binding/runtime/server/runtime.ts)
+is waiting for the next event.
+
 #### Messages
 
 Three message roles exist, each constrained to specific content types:
