@@ -49,6 +49,7 @@ In the review of the built lane, 2026-12-04, as comments on the agent's list of 
 In the second review, 2026-12-05, to the agent's two questions (should `failed` keep Node's own reason, and should `runJj` stop being exported so that `createJj` is the only way to start jj):
 
 - **Both, and one entry point to jj.** "Yes to both. I want just a very very simple public api for jj (1 entry point)".
+- **jj's 1 MiB output cap goes to `bot-jj`.** Asked whether `createJj` should raise it now or leave it to `bot-jj`: "bot jj can do."
 
 ## Proposed
 
@@ -115,12 +116,10 @@ export type BotClient = {
 
 A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided"). Open from the review, proposed by the agent and not yet discussed: `scratch` leaves its temp folder behind when writing a file throws, since it cleans up only when jj fails.
 
-Open from the second review, proposed by the agent and not yet discussed: jj's output is capped at Node's default of 1 MiB, so `bot.jj(['file', 'show', …])` of a file over 1 MiB fails with `stdout maxBuffer length exceeded`, although `scratch` now commits such files. A test checks that failure; raising the cap is one option in `createJj`.
-
 For other lanes, noted here:
 
 - `spec/cli/jj.md`, the brief of `bot-jj`, still says "`runJj` stays the one function that starts jj". Since 2026-12-05 that function is `createJj`, at the person's word (see "Decided"). The line is for `bot-jj` to change, on its own lane.
-
+- For `bot-jj`, at the person's word (see "Decided"): jj's output is capped at Node's default of 1 MiB, so `bot.jj(['file', 'show', …])` of a file over 1 MiB fails with `stdout maxBuffer length exceeded`, although `scratch` commits such files. The test "gives Node's reason when jj does not exit on its own" in `src/jj/__tests__/create.test.ts` relies on that failure and changes with the cap.
 - With this scope the harness needs no patch code, so the question of `bot-harness` depending on `bot-patch` goes away. It returns for whichever lane first needs both.
 - The agent's reading: recording patches for a branch by hand is part of the client, so it belongs in `bot-log`, and `bot-attribution` keeps the hooks and agents that call it. Not yet agreed.
 - The shape of a commit in several steps, and whether sync is a client method or a sequence of jj commands, belong to the briefs of `bot-commit` and `bot-sync`.
