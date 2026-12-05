@@ -46,9 +46,13 @@ In the review of the built lane, 2026-12-04, as comments on the agent's list of 
 - **Two codes for jj that cannot run.** "we should have a code for "no jj" and a code for "jj not setup in workspace"".
 - **The scratch configuration stays simple.** On a proposal to also shut out git's own settings with a fixed environment: "This feels wrong on windows for example...", then "I dont really follow issue 2, I pref something ulta simple which is what i think we had to define the jj config right?" So `scratch` only sets its own `JJ_CONFIG`. jj still applies git's global ignore list in a scratch repository.
 
+In the second review, 2026-12-05, to the agent's two questions (should `failed` keep Node's own reason, and should `runJj` stop being exported so that `createJj` is the only way to start jj):
+
+- **Both, and one entry point to jj.** "Yes to both. I want just a very very simple public api for jj (1 entry point)".
+
 ## Proposed
 
-Written before the lane was built and reviewed. Where the code now differs (`src/result/`, `remove()`), "As built" below is current.
+Written before the lane was built and reviewed. Where the code now differs (`src/result/`, `remove()`, `runJj`), "As built" below is current.
 
 ### The code
 
@@ -91,12 +95,13 @@ export type BotClient = {
 ### As built (2026-12-04)
 
 - `src/utils/result.ts` holds `Result`, `ok` and `err` together, at the person's request (the lane's intent, 2026-12-04), in place of `src/result/`. Then `src/client/`, `src/jj/` and `src/scratch/`, as above.
-- After the review: `BotClient` is `{ folder }`, as proposed. `createJj(cwd, env)` in `src/jj/create.ts` binds the folder and environment once around `runJj`. A scratch is `BotClient & AsyncDisposable & { jj }`: a test writes `await using bot = await scratch(…)`, which deletes the temp folder even when an assertion fails, and calls `bot.jj(args)`.
-- `runJj` fails with `no-jj` (jj is not on the PATH), `no-workspace` or `failed`. `no-workspace` names the folder: `runJj` checks before starting jj that the folder exists and is a folder, and otherwise reads jj's own line, `Error: There is no jj repo in "…"` with exit code 1 (jj 0.47.1), at the start of a line so a name that repeats it is not mistaken for it. `describeJjFailure` in `src/jj/describe.ts` gives one message for each.
+- After the review: `BotClient` is `{ folder }`, as proposed. A scratch is `BotClient & AsyncDisposable & { jj }`: a test writes `await using bot = await scratch(…)`, which deletes the temp folder even when an assertion fails, and calls `bot.jj(args)`.
+- After the second review, `createJj(folder, env)` in `src/jj/create.ts` is the one way to start jj: it binds the folder and environment once and returns a `Jj`, a function from jj's arguments to a `Result`. `runJj` and `src/jj/run.ts` are gone, and `checkRequirements` calls `createJj(tmpdir(), env)`. `src/jj/` exports only `createJj`, `describeJjFailure` and its types.
+- A `Jj` fails with `no-jj` (jj is not on the PATH), `no-workspace` or `failed`. `no-workspace` names the folder: `createJj` checks before starting jj that the folder exists and is a folder, and otherwise reads jj's own line, `Error: There is no jj repo in "…"` with exit code 1 (jj 0.47.1), at the start of a line so a name that repeats it is not mistaken for it. `failed` has jj's `exitCode` and `stderr`; when jj did not exit on its own, it has no `exitCode` and a `reason` instead: Node's message (`stdout maxBuffer length exceeded`, `spawn jj EACCES`), or `killed by <signal>`. `describeJjFailure` in `src/jj/describe.ts` gives one message for each.
 - The scratch configuration also sets `snapshot.max-new-file-size` to 1 GiB: by default jj leaves out new files over 1 MiB with only a warning, so a test's large file would be missing from `main`.
 - `checkRequirements()` in `src/client/requirements.ts` returns `ok` with jj's version, or `err` naming what is missing. Test files that need jj skip with `describe.skipIf(!requirements.ok)`.
 - Checked when first built: 10 tests pass with jj 0.47.1; with jj hidden from the PATH they skip. The package builds with `tsc -b`, lint and Prettier are clean on the new files, and the package's 63 tests pass (one skipped, not this lane's). The repository's full `npm run build` fails in `apps/shared/ui` (`prompt-submit-button.tsx`), which is another lane's code.
-- Checked after the second review: this lane's 21 tests (in `src/jj`, `src/client`, `src/scratch` and `src/utils/__tests__/result.test.ts`) pass with jj 0.47.1; with jj hidden from the PATH, 10 pass and 11 skip. The package builds with `tsc -b`, and lint and Prettier are clean on this lane's files.
+- Checked after the second review, 2026-12-05: this lane's 23 tests (in `src/jj`, `src/client`, `src/scratch` and `src/utils/__tests__/result.test.ts`) pass with jj 0.47.1; with jj hidden from the PATH, 11 pass and 12 skip. The package builds with `tsc -b`, and lint and Prettier are clean on this lane's files.
 
 ### Done when
 
@@ -110,18 +115,17 @@ export type BotClient = {
 
 A machine without jj and the list of scenarios were settled on 2026-12-04 (see "Decided"). Open from the review, proposed by the agent and not yet discussed: `scratch` leaves its temp folder behind when writing a file throws, since it cleans up only when jj fails.
 
-Open from the second review, for the person:
-
-- Whether `failed` keeps Node's own reason. When jj is killed, cannot start, or prints more than Node's buffer holds, the message ends "failed: " with nothing after it.
-- Whether `runJj` stops being exported, so that `createJj` is the only way to start jj and no caller can pass the person's environment by mistake. `spec/cli/jj.md` says "`runJj` stays the one function that starts jj".
+Open from the second review, proposed by the agent and not yet discussed: jj's output is capped at Node's default of 1 MiB, so `bot.jj(['file', 'show', …])` of a file over 1 MiB fails with `stdout maxBuffer length exceeded`, although `scratch` now commits such files. A test checks that failure; raising the cap is one option in `createJj`.
 
 For other lanes, noted here:
+
+- `spec/cli/jj.md`, the brief of `bot-jj`, still says "`runJj` stays the one function that starts jj". Since 2026-12-05 that function is `createJj`, at the person's word (see "Decided"). The line is for `bot-jj` to change, on its own lane.
 
 - With this scope the harness needs no patch code, so the question of `bot-harness` depending on `bot-patch` goes away. It returns for whichever lane first needs both.
 - The agent's reading: recording patches for a branch by hand is part of the client, so it belongs in `bot-log`, and `bot-attribution` keeps the hooks and agents that call it. Not yet agreed.
 - The shape of a commit in several steps, and whether sync is a client method or a sequence of jj commands, belong to the briefs of `bot-commit` and `bot-sync`.
 - From the review, for `bot-jj`, not discussed:
-  - `runJj` returns stdout only, as UTF-8. jj's warnings on stderr are dropped when it succeeds, and binary output of `jj file show` is corrupted.
+  - A `Jj` returns stdout only, as UTF-8. jj's warnings on stderr are dropped when it succeeds, and binary output of `jj file show` is corrupted.
   - `Result` has no helper to unwrap it in a test.
   - jj takes `--config` anywhere in its arguments, so names and revsets passed to it need `--` and checks.
   - No minimum jj version is checked.
