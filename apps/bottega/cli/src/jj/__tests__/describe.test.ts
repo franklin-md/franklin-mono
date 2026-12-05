@@ -19,8 +19,21 @@ describe('describeJjFailure', () => {
 				kind: 'failed',
 				args: ['log', '-r', 'nope'],
 				exitCode: 1,
+				reason: undefined,
 				stderr: "Error: Revision `nope` doesn't exist\n",
 			}),
 		).toBe("jj log -r nope failed: Error: Revision `nope` doesn't exist");
+	});
+
+	it("gives Node's reason when jj did not exit on its own", () => {
+		expect(
+			describeJjFailure({
+				kind: 'failed',
+				args: ['file', 'show', 'big.txt'],
+				exitCode: undefined,
+				reason: 'stdout maxBuffer length exceeded',
+				stderr: '',
+			}),
+		).toBe('jj file show big.txt failed: stdout maxBuffer length exceeded');
 	});
 });

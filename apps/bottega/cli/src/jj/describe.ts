@@ -7,6 +7,6 @@ export function describeJjFailure(failure: JjFailure): string {
 		case 'no-workspace':
 			return `no jj workspace at ${failure.folder}`;
 		case 'failed':
-			return `jj ${failure.args.join(' ')} failed: ${failure.stderr.trim()}`;
+			return `jj ${failure.args.join(' ')} failed: ${failure.reason ?? failure.stderr.trim()}`;
 	}
 }

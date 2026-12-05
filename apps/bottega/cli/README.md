@@ -15,7 +15,7 @@ src/
   error.ts         BotError: a message and an exit code
   utils/result.ts  Result and its ok and err factories
   client/          BotClient, the jj graph plus the patch log; checkRequirements
-  jj/              runJj, the one place that starts jj; createJj binds it to a folder and environment
+  jj/              createJj(folder, env), the one way to start jj; describeJjFailure
   scratch/         scratch(): a jj repository in a temp folder with a client and jj on it
   context/         what a command is given: folder, environment, output
   patch/           patches as Darcs has them, and the swap rule; no commands

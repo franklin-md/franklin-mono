@@ -1,7 +1,7 @@
 import { tmpdir } from 'node:os';
 
+import { createJj } from '../jj/create.js';
 import { describeJjFailure } from '../jj/describe.js';
-import { runJj } from '../jj/run.js';
 import type { JjEnv } from '../jj/types.js';
 import { err, ok } from '../utils/result.js';
 import type { Result } from '../utils/result.js';
@@ -15,7 +15,7 @@ import type { MissingRequirement, Requirements } from './types.js';
 export async function checkRequirements(
 	env: JjEnv = process.env,
 ): Promise<Result<Requirements, MissingRequirement>> {
-	const version = await runJj(['--version'], { cwd: tmpdir(), env });
+	const version = await createJj(tmpdir(), env)(['--version']);
 	if (!version.ok) {
 		return err({ name: 'jj', reason: describeJjFailure(version.error) });
 	}

@@ -18,14 +18,16 @@ export type NoJjWorkspace = {
 };
 
 /**
- * jj did not finish cleanly: it exited with an error (`exitCode`), or it was
- * killed, could not start, or printed more than Node's buffer holds (no
- * `exitCode`, and `stderr` may be empty).
+ * jj did not finish cleanly. Either it exited with an error (`exitCode`), or
+ * it did not exit on its own: it was killed, could not start, or printed more
+ * than Node's buffer holds. Then there is no `exitCode`, `reason` says which,
+ * and `stderr` may be empty.
  */
 export type JjFailed = {
 	readonly kind: 'failed';
 	readonly args: readonly string[];
 	readonly exitCode: number | undefined;
+	readonly reason: string | undefined;
 	readonly stderr: string;
 };
 
