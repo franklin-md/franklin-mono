@@ -13,6 +13,10 @@ src/
   run.ts           builds the command tree from the list, parses, returns an exit code
   subsystem/       types.ts: what a subsystem is
   error.ts         BotError: a message and an exit code
+  utils/result.ts  Result and its ok and err factories
+  client/          BotClient, the jj graph plus the patch log; checkRequirements
+  jj/              createJj(folder, env), the one way to start jj; describeJjFailure
+  scratch/         scratch(): a jj repository in a temp folder with a client and jj on it
   context/         what a command is given: folder, environment, output
   patch/           patches as Darcs has them, and the swap rule; no commands
   <subsystem>/     one folder per subsystem
@@ -68,6 +72,23 @@ Rules for a subsystem:
 const context = createMemoryContext({ cwd: '/repo' });
 const exitCode = await run(['review', 'seen', 'r1'], context, [review]);
 expect(context.stdout()).toBe('1 seen\n');
+```
+
+## Testing version control code
+
+Tests call the client and check what it returns; the CLI is built on the same client. `scratch()` makes a jj repository in a temp folder, with the given files on `main` and jj reading only its own configuration (git's global ignore list still applies), and returns a client for it. `bot.jj(args)` runs jj there with that configuration and returns a `Result`; `await using` deletes the folder when the test ends, even when an assertion fails. Tests that need jj skip when `checkRequirements()` fails:
+
+```ts
+const requirements = await checkRequirements();
+
+describe.skipIf(!requirements.ok)('branches', () => {
+	it('…', async () => {
+		await using bot = await scratch({ files: { 'f.txt': 'a\nb\n' } });
+		expect(await bot.jj(['file', 'show', '-r', 'main', 'f.txt'])).toEqual(
+			ok('a\nb\n'),
+		);
+	});
+});
 ```
 
 ## Running it
