@@ -6,9 +6,9 @@ export function bindOn(event: EventHandler): OnHandler {
 	return (callback: (data: unknown) => void) => {
 		const iterator = event()[Symbol.asyncIterator]();
 
-		void consume(iterator, callback).catch(() => {
-			// The subscription ended with its connection.
-		});
+		// A throwing callback ends the subscription, so the server stops
+		// sending; after a connection failure this is a no-op.
+		void consume(iterator, callback).catch(() => iterator.return?.());
 
 		return () => {
 			void iterator.return?.();

@@ -67,6 +67,17 @@ describe('JSON-RPC on()', () => {
 		expect(unsubscribed).toHaveBeenCalledOnce();
 	});
 
+	it('unsubscribes on the server when the client callback throws', async () => {
+		const { remote, unsubscribed } = bind();
+
+		remote.onTick(() => {
+			throw new Error('listener failed');
+		});
+		await flush();
+
+		expect(unsubscribed).toHaveBeenCalledOnce();
+	});
+
 	it('unsubscribes live subscriptions when the server closes', async () => {
 		const { remote, closeServer, unsubscribed } = bind();
 

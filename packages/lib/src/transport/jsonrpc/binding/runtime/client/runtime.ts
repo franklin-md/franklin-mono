@@ -19,7 +19,7 @@ import {
 	handleResponseForStream,
 	handleStreamUpdateNotification,
 } from './dispatch/stream.js';
-import { closePending } from '../util.js';
+import { closePending, connectionClosedError } from '../util.js';
 
 export class JsonRpcProxyRuntime implements ProxyRuntime {
 	private readonly state: ClientBindingState;
@@ -53,6 +53,7 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 	bindNotification(): NotificationHandler {
 		const methodName = this.prefix;
 		return (...args: unknown[]) => {
+			if (this.state.closed) return Promise.reject(connectionClosedError());
 			this.state.send(createNotification(methodName, args));
 			return Promise.resolve();
 		};
@@ -67,6 +68,10 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 				this.state.send(createStreamCancel(id));
 				this.state.pendingStreams.delete(id);
 			});
+			if (this.state.closed) {
+				queue.fail(connectionClosedError());
+				return queue;
+			}
 			this.state.pendingStreams.set(id, queue);
 			this.state.send(createRequest(id, methodName, args));
 			return queue;
@@ -84,6 +89,6 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 	}
 
 	close(): void {
-		closePending(this.state, new Error('Connection closed'));
+		closePending(this.state, connectionClosedError());
 	}
 }

@@ -115,11 +115,16 @@ export class JsonRpcServerRuntime implements IServerRuntime {
 		params: unknown,
 		handler: MethodHandler,
 	): void {
-		void Promise.resolve(handler(...decodeParams(params))).then(
-			(result) => this.state.send(createSuccess(id, result)),
-			(error: unknown) =>
-				this.state.send(createFailure(id, toErrorPayload(error))),
-		);
+		void (async () => {
+			try {
+				const result = await handler(...decodeParams(params));
+				this.state.send(createSuccess(id, result));
+			} catch (error: unknown) {
+				// Also covers a result that cannot be sent, so the caller is
+				// answered instead of waiting forever.
+				this.state.send(createFailure(id, toErrorPayload(error)));
+			}
+		})();
 	}
 
 	private dispatchStream(

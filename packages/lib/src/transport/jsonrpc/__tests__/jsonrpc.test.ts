@@ -255,6 +255,35 @@ describe('protocol-derived bindings', () => {
 		await server.close();
 	});
 
+	it('error propagation — handler throws before returning a promise', async () => {
+		const { client, server } = createTestPair({
+			server: {
+				fail() {
+					throw new Error('sync boom');
+				},
+			},
+		});
+
+		await expect(client.remote.fail({})).rejects.toThrow('sync boom');
+
+		await client.close();
+		await server.close();
+	});
+
+	it('error propagation — result cannot be sent', async () => {
+		const { client, server } = createTestPair({
+			server: {
+				// A function cannot cross the structured-clone boundary.
+				add: async () => (() => 1) as unknown as number,
+			},
+		});
+
+		await expect(client.remote.add({ a: 1, b: 2 })).rejects.toThrow();
+
+		await client.close();
+		await server.close();
+	});
+
 	it('notifications — fire and forget', async () => {
 		const received: string[] = [];
 		const { client, server } = createTestPair({
