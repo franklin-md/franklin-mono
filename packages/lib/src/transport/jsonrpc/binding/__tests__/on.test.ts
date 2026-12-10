@@ -67,15 +67,23 @@ describe('JSON-RPC on()', () => {
 		expect(unsubscribed).toHaveBeenCalledOnce();
 	});
 
-	it('unsubscribes on the server when the client callback throws', async () => {
-		const { remote, unsubscribed } = bind();
+	it('keeps delivering after the client callback throws', async () => {
+		const { remote, emit, unsubscribed } = bind();
+		const reported = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const seen: number[] = [];
 
-		remote.onTick(() => {
+		remote.onTick((value) => {
+			seen.push(value);
 			throw new Error('listener failed');
 		});
 		await flush();
+		emit(1);
+		await flush();
 
-		expect(unsubscribed).toHaveBeenCalledOnce();
+		expect(seen).toEqual([0, 1]);
+		expect(unsubscribed).not.toHaveBeenCalled();
+		expect(reported).toHaveBeenCalledTimes(2);
+		reported.mockRestore();
 	});
 
 	it('unsubscribes live subscriptions when the server closes', async () => {
