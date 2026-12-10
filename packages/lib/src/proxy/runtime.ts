@@ -21,6 +21,7 @@ export interface ServerRuntime {
 	registerOn?(handler: OnHandler): () => void;
 
 	// TODO: rename to registerTransport when stream() descriptor is renamed
+	// Cleanup can be async when the transport needs to flush writes and close.
 	registerTransport?(transport: Transport): () => void | Promise<void>;
 
 	registerResource?(factory: ResourceFactory): () => Promise<void>;

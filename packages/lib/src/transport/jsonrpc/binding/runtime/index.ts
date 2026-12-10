@@ -6,7 +6,7 @@ import {
 } from '../../../../proxy/index.js';
 import { isRequest } from '../../types.js';
 import { RpcError } from '../../errors.js';
-import { createFailure } from '../../message/failure.js';
+import { createFailure } from '../../message.js';
 import { pump } from '../../../streams/readable/pump.js';
 import { callable } from '../../../streams/writable/callable.js';
 import type { Duplex } from '../../../streams/types.js';

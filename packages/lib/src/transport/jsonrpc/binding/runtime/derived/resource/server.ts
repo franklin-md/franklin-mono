@@ -31,17 +31,21 @@ export function registerResource(
 
 	const unregister = registerMethod(async (message: unknown) => {
 		const request = message as ResourceRequest;
-		if (request.kind === 'dispose') {
-			await kill(request.lease);
-			return;
+		switch (request.kind) {
+			case 'connect': {
+				const id = String(nextId++);
+				const instance = await factory(...request.args);
+				instances.set(id, {
+					unbind: instance.bind(lease(id, () => kill(id))),
+					dispose: () => instance.dispose(),
+				});
+				return id;
+			}
+			case 'dispose':
+				return kill(request.lease);
 		}
-		const id = String(nextId++);
-		const instance = await factory(...request.args);
-		instances.set(id, {
-			unbind: instance.bind(lease(id, () => kill(id))),
-			dispose: () => instance.dispose(),
-		});
-		return id;
+		// The cast above is unchecked, so a malformed request lands here.
+		throw new Error('Unknown resource request kind');
 	});
 
 	return async () => {

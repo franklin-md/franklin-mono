@@ -11,70 +11,7 @@ import {
 	isStreamUpdateNotification,
 } from '../types.js';
 import { RpcError } from '../errors.js';
-import { bindJsonRpcClient, bindJsonRpcServer } from '../binding/index.js';
-
-function createUnlockedPair<T>(): {
-	a: Duplex<T>;
-	b: Duplex<T>;
-	close: () => Promise<void>;
-} {
-	let controllerA!: ReadableStreamDefaultController<T>;
-	let controllerB!: ReadableStreamDefaultController<T>;
-
-	const readableA = new ReadableStream<T>({
-		start(c) {
-			controllerA = c;
-		},
-	});
-	const readableB = new ReadableStream<T>({
-		start(c) {
-			controllerB = c;
-		},
-	});
-
-	const writableA = new WritableStream<T>({
-		write(chunk) {
-			controllerB.enqueue(chunk);
-		},
-	});
-	const writableB = new WritableStream<T>({
-		write(chunk) {
-			controllerA.enqueue(chunk);
-		},
-	});
-
-	const a: Duplex<T> = {
-		readable: readableA,
-		writable: writableA,
-		dispose: async () => {
-			try {
-				controllerA.close();
-			} catch {
-				/* already closed */
-			}
-		},
-	};
-	const b: Duplex<T> = {
-		readable: readableB,
-		writable: writableB,
-		dispose: async () => {
-			try {
-				controllerB.close();
-			} catch {
-				/* already closed */
-			}
-		},
-	};
-
-	return {
-		a,
-		b,
-		close: async () => {
-			await a.dispose();
-			await b.dispose();
-		},
-	};
-}
+import { createPair } from './create-pair.js';
 
 describe('type guards', () => {
 	it('isRequest: has method + id', () => {
@@ -252,33 +189,21 @@ const defaultClientHandlers: ClientApi = {
 	async clientPing() {},
 };
 
-function createPair(options?: {
-	server?: Partial<ServerApi>;
-	client?: Partial<ClientApi>;
-}) {
-	const { a, b } = createUnlockedPair<JsonRpcMessage>();
-	const clientBinding = bindJsonRpcClient({
-		duplex: a,
-		server: serverDescriptor,
-		client: clientDescriptor,
-	});
-	const clientClose = clientBinding.bind({
-		...defaultClientHandlers,
-		...options?.client,
-	});
-	const serverBinding = bindJsonRpcServer({
-		duplex: b,
-		server: serverDescriptor,
-		client: clientDescriptor,
-	});
-	const serverClose = serverBinding.bind({
-		...defaultServerHandlers,
-		...options?.server,
-	});
-	return {
-		client: { remote: clientBinding.remote, close: clientClose.close },
-		server: { remote: serverBinding.remote, close: serverClose.close },
-	};
+function createTestPair(
+	options?: { server?: Partial<ServerApi>; client?: Partial<ClientApi> },
+	duplexes?: { a: Duplex<JsonRpcMessage>; b: Duplex<JsonRpcMessage> },
+) {
+	return createPair(
+		{
+			descriptor: serverDescriptor,
+			handlers: { ...defaultServerHandlers, ...options?.server },
+		},
+		{
+			descriptor: clientDescriptor,
+			handlers: { ...defaultClientHandlers, ...options?.client },
+		},
+		{ duplexes },
+	);
 }
 
 async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
@@ -291,7 +216,7 @@ async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
 
 describe('protocol-derived bindings', () => {
 	it('basic request-response', async () => {
-		const { client, server } = createPair();
+		const { client, server } = createTestPair();
 		const result = await client.remote.add({ a: 3, b: 4 });
 
 		expect(result).toBe(7);
@@ -301,7 +226,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('error propagation — handler throws RpcError', async () => {
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async fail() {
 					throw RpcError.invalidParams('nope');
@@ -316,7 +241,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('error propagation — handler throws plain Error', async () => {
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async fail() {
 					throw new Error('plain boom');
@@ -332,7 +257,7 @@ describe('protocol-derived bindings', () => {
 
 	it('notifications — fire and forget', async () => {
 		const received: string[] = [];
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async ping({ msg }) {
 					received.push(msg);
@@ -352,7 +277,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('concurrent calls resolve independently', async () => {
-		const { client, server } = createPair();
+		const { client, server } = createTestPair();
 
 		const [r1, r2, r3] = await Promise.all([
 			client.remote.delayed({ ms: 30, value: 'slow' }),
@@ -369,7 +294,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('bidirectional — both sides call and handle', async () => {
-		const { client, server } = createPair();
+		const { client, server } = createTestPair();
 		const [sum, greeting] = await Promise.all([
 			client.remote.add({ a: 10, b: 20 }),
 			server.remote.greet({ name: 'world' }),
@@ -383,7 +308,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('close rejects pending calls', async () => {
-		const { client, server } = createPair();
+		const { client, server } = createTestPair();
 		const promise = client.remote.hang({});
 
 		await client.close();
@@ -393,7 +318,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('out-of-order responses correlate correctly', async () => {
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async echo({ n }) {
 					await new Promise((resolve) => setTimeout(resolve, (10 - n) * 5));
@@ -413,7 +338,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('event item delivery and completion', async () => {
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async *prompt({ message }) {
 					yield { type: 'chunk' as const, text: `${message}:1` };
@@ -434,7 +359,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('event error propagation', async () => {
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async *failStream() {
 					yield { type: 'chunk' as const, text: 'first' };
@@ -455,7 +380,7 @@ describe('protocol-derived bindings', () => {
 	});
 
 	it('close rejects active event flows', async () => {
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				async *prompt({ message }) {
 					yield { type: 'chunk' as const, text: message };
@@ -486,7 +411,7 @@ describe('protocol-derived bindings', () => {
 			resolveCancelled = resolve;
 		});
 
-		const { client, server } = createPair({
+		const { client, server } = createTestPair({
 			server: {
 				prompt() {
 					return {
@@ -591,28 +516,8 @@ function createInterceptedPair(options?: {
 		},
 	};
 
-	const clientBinding = bindJsonRpcClient({
-		duplex: a,
-		server: serverDescriptor,
-		client: clientDescriptor,
-	});
-	const clientClose = clientBinding.bind({
-		...defaultClientHandlers,
-		...options?.client,
-	});
-	const serverBinding = bindJsonRpcServer({
-		duplex: b,
-		server: serverDescriptor,
-		client: clientDescriptor,
-	});
-	const serverClose = serverBinding.bind({
-		...defaultServerHandlers,
-		...options?.server,
-	});
-
 	return {
-		client: { remote: clientBinding.remote, close: clientClose.close },
-		server: { remote: serverBinding.remote, close: serverClose.close },
+		...createTestPair(options, { a, b }),
 		clientToServer,
 		serverToClient,
 	};

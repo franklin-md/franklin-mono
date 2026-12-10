@@ -3,6 +3,7 @@ import type {
 	NotificationHandler,
 	Transport,
 } from '../../../../../../proxy/index.js';
+import { consume } from '../consume.js';
 
 // stream() is an event for server-to-client chunks plus a notification for
 // client-to-server chunks. The event's request opens the stream, its
@@ -12,60 +13,44 @@ export function bindTransport(
 	write: NotificationHandler,
 ): Transport {
 	const iterator = read()[Symbol.asyncIterator]();
-	let controller: ReadableStreamDefaultController<unknown> | null = null;
-	let closed = false;
+	let controller: ReadableStreamDefaultController<unknown> | undefined;
 
-	const close = (notifyPeer: boolean) => {
-		if (closed) return;
-		closed = true;
-		try {
-			controller?.close();
-		} catch {
-			// ReadableStream controllers throw if already closed.
-		}
-		if (notifyPeer) void iterator.return?.();
+	const endRead = () => {
+		controller?.close();
+		controller = undefined;
+	};
+	const cancel = () => {
+		if (!controller) return;
+		controller = undefined;
+		void iterator.return?.();
+	};
+	const close = () => {
+		controller?.close();
+		cancel();
 	};
 
 	const readable = new ReadableStream<unknown>({
 		start(nextController) {
 			controller = nextController;
-			void (async () => {
-				try {
-					for (;;) {
-						const step = await iterator.next();
-						if (step.done || closed) break;
-						nextController.enqueue(step.value);
-					}
-				} catch {
-					// The stream ended with its connection.
-				}
-				close(false);
-			})();
+			// A chunk that arrives after a local close is dropped.
+			void consume(iterator, (chunk) => controller?.enqueue(chunk)).then(
+				endRead,
+				endRead,
+			);
 		},
-		cancel() {
-			close(true);
-		},
-	});
-
-	const writable = new WritableStream<unknown>({
-		async write(chunk) {
-			if (closed) throw new Error('Stream is closed');
-			await write(chunk);
-		},
-		close() {
-			close(true);
-		},
-		abort() {
-			close(true);
-		},
+		cancel,
 	});
 
 	return {
 		readable,
-		writable,
-		dispose: () => {
-			close(true);
-			return Promise.resolve();
-		},
+		writable: new WritableStream<unknown>({
+			write(chunk) {
+				if (!controller) throw new Error('Stream is closed');
+				return write(chunk);
+			},
+			close,
+			abort: close,
+		}),
+		dispose: async () => close(),
 	};
 }

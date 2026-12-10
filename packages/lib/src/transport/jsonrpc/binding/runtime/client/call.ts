@@ -1,4 +1,4 @@
-import { createRequest } from '../../../message/request.js';
+import { createRequest } from '../../../message.js';
 import type { ClientBindingState } from '../types.js';
 
 export function call(

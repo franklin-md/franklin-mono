@@ -4,9 +4,11 @@ import type {
 	NotificationHandler,
 	EventHandler,
 } from '../../../../../proxy/index.js';
-import { createFailure } from '../../../message/failure.js';
-import { createStreamUpdate } from '../../../message/stream-update.js';
-import { createSuccess } from '../../../message/success.js';
+import {
+	createFailure,
+	createStreamUpdate,
+	createSuccess,
+} from '../../../message.js';
 import type { JsonRpcMessage } from '../../../types.js';
 import {
 	isRequest,
