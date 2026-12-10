@@ -1,8 +1,8 @@
 import type { Duplex } from '@franklin/lib/transport';
 import type { IpcMainEvent, WebContents } from 'electron';
 
-import { isIpcPacket } from '../../shared/ipc/packet.js';
-import { createIpcSession, type IpcSession } from './session.js';
+import { isIpcPacket, type IpcPacket } from '../../shared/ipc/packet.js';
+import { createIpcSession, type IpcSession } from '../../shared/ipc/session.js';
 
 interface ActiveSession<R, W> {
 	session: IpcSession<R, W>;
@@ -23,6 +23,10 @@ export function listenIpcDuplex<R, W = R>(
 ): () => Promise<void> {
 	let active: ActiveSession<R, W> | null = null;
 
+	const send = (packet: IpcPacket) => {
+		if (!webContents.isDestroyed()) webContents.send(channel, packet);
+	};
+
 	const end = async (notifyPeer: boolean) => {
 		const ending = active;
 		if (!ending) return;
@@ -42,11 +46,9 @@ export function listenIpcDuplex<R, W = R>(
 		if (packet.kind === 'open') {
 			if (active?.session.id === packet.session) return;
 			endSilently();
-			const session = createIpcSession<R, W>(
-				webContents,
-				channel,
-				packet.session,
-			);
+			const session = createIpcSession<R, W>(packet.session, send, {
+				lateWrites: 'drop',
+			});
 			active = { session, teardown: onSession(session.duplex) };
 			return;
 		}
