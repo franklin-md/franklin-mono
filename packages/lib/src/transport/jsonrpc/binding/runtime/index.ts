@@ -6,12 +6,15 @@ import {
 } from '../../../../proxy/index.js';
 import { isRequest } from '../../types.js';
 import { RpcError } from '../../errors.js';
-import { observe } from '../../../streams/readable/observe.js';
+import { createFailure } from '../../message.js';
+import { pump } from '../../../streams/readable/pump.js';
 import { callable } from '../../../streams/writable/callable.js';
 import type { Duplex } from '../../../streams/types.js';
 import type { JsonRpcMessage } from '../../types.js';
 
 import type { PeerBinding } from './types.js';
+import { deriveClient } from './derived/client.js';
+import { deriveServer } from './derived/server.js';
 import { JsonRpcProxyRuntime } from './client/runtime.js';
 import { JsonRpcServerRuntime } from './server/runtime.js';
 
@@ -56,7 +59,7 @@ export function createPeerBinding<
 	const clientRuntime = new JsonRpcProxyRuntime(send);
 	const remote = proxyBindClient(
 		remoteDescriptor,
-		clientRuntime,
+		deriveClient(clientRuntime),
 	) as ProxyType<TRemoteDesc>;
 
 	let bound = false;
@@ -71,31 +74,48 @@ export function createPeerBinding<
 			if (bound) throw new Error('Already bound');
 			bound = true;
 
-			const serverRuntime = new JsonRpcServerRuntime(
-				send,
-				onError ?? console.error,
+			const reportError = onError ?? console.error;
+			const serverRuntime = new JsonRpcServerRuntime(send, reportError);
+			const registrations = proxyBindServer(
+				localDescriptor,
+				handlers,
+				deriveServer(serverRuntime),
 			);
-			proxyBindServer(localDescriptor, handlers, serverRuntime);
 
-			const observer = observe(duplex.readable);
+			let closed = false;
 
-			observer.subscribe((msg) => {
-				if (clientRuntime.handleMessage(msg)) return;
-				if (serverRuntime.handleMessage(msg)) return;
-				if (isRequest(msg)) {
-					send({
-						jsonrpc: '2.0',
-						id: msg.id,
-						error: RpcError.methodNotFound(msg.method).toPayload(),
-					});
+			const dispatch = (msg: JsonRpcMessage) => {
+				if (closed) return;
+				// A throwing handler must not end dispatch for the whole binding.
+				try {
+					if (clientRuntime.handleMessage(msg)) return;
+					if (serverRuntime.handleMessage(msg)) return;
+					if (isRequest(msg)) {
+						send(
+							createFailure(
+								msg.id,
+								RpcError.methodNotFound(msg.method).toPayload(),
+							),
+						);
+					}
+				} catch (error: unknown) {
+					reportError(error);
 				}
+			};
+
+			// When the peer goes away nothing will answer, so outstanding and
+			// future calls reject instead of hanging.
+			void pump(duplex.readable, dispatch).then(() => {
+				if (!closed) clientRuntime.close();
 			});
 
 			return {
 				async close() {
-					observer.dispose();
+					if (closed) return;
+					closed = true;
 					clientRuntime.close();
 					serverRuntime.close();
+					await registrations.dispose();
 					await duplex.dispose();
 				},
 			};

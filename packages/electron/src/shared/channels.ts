@@ -1,1 +1,1 @@
-export const FRANKLIN_PROXY_CHANNEL_NAMESPACE = 'franklin:proxy';
+export const FRANKLIN_PROXY_CHANNEL = 'franklin:proxy';

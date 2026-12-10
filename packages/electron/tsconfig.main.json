@@ -10,7 +10,6 @@
 	"include": ["src/main/**/*.ts", "src/shared/**/*.ts"],
 	"references": [
 		{ "path": "../lib" },
-		{ "path": "../mini-acp" },
 		{ "path": "../agent" },
 		{ "path": "../node" },
 		{ "path": "../mini-acp" }

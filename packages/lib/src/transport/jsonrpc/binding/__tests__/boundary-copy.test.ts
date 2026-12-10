@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { event, method, namespace } from '@franklin/lib';
-import type { JsonRpcMessage } from '../../types.js';
-import { createDuplexPair } from '../../../in-memory/index.js';
-
-import { bindJsonRpcClient, bindJsonRpcServer } from '../index.js';
+import { bindPeers } from './bind-peers.js';
 
 const serverDescriptor = namespace({
 	inspect:
@@ -19,40 +16,6 @@ const serverDescriptor = namespace({
 			}) => AsyncIterable<{ readonly items: string[] }>
 		>(),
 });
-
-const clientDescriptor = namespace({});
-
-function createBoundPeers(handlers: {
-	inspect(params: { readonly items: string[] }): Promise<{
-		readonly items: string[];
-	}>;
-	stream(params: { readonly topic: string[] }): AsyncIterable<{
-		readonly items: string[];
-	}>;
-}) {
-	const { a, b } = createDuplexPair<JsonRpcMessage>();
-
-	const clientBinding = bindJsonRpcClient({
-		duplex: a,
-		server: serverDescriptor,
-		client: clientDescriptor,
-	});
-	const serverBinding = bindJsonRpcServer({
-		duplex: b,
-		server: serverDescriptor,
-		client: clientDescriptor,
-	});
-
-	const clientHandle = clientBinding.bind({});
-	const serverHandle = serverBinding.bind(handlers);
-
-	return {
-		client: clientBinding.remote,
-		async close() {
-			await Promise.allSettled([clientHandle.close(), serverHandle.close()]);
-		},
-	};
-}
 
 describe('JSON-RPC boundary cloning', () => {
 	// Without a clone at the RPC boundary, local in-memory peers share nested
@@ -70,7 +33,7 @@ describe('JSON-RPC boundary cloning', () => {
 			  }
 			| undefined;
 
-		const peers = createBoundPeers({
+		const peers = bindPeers(serverDescriptor, {
 			async inspect(params) {
 				seenParams = params;
 				returnedResult = { items: ['server'] };
@@ -80,7 +43,7 @@ describe('JSON-RPC boundary cloning', () => {
 		});
 
 		const payload = { items: ['client'] };
-		const resultPromise = peers.client.inspect(payload);
+		const resultPromise = peers.remote.inspect(payload);
 		payload.items.push('mutated-after-send');
 
 		const result = await resultPromise;
@@ -93,7 +56,7 @@ describe('JSON-RPC boundary cloning', () => {
 		expect(result).not.toBe(returnedResult);
 		expect(result.items).not.toBe(returnedResult!.items);
 
-		await peers.close();
+		await Promise.allSettled([peers.closeClient(), peers.closeServer()]);
 	});
 
 	it('clones streamed event payloads across local peers', async () => {
@@ -103,7 +66,7 @@ describe('JSON-RPC boundary cloning', () => {
 			  }
 			| undefined;
 
-		const peers = createBoundPeers({
+		const peers = bindPeers(serverDescriptor, {
 			async inspect() {
 				return { items: [] };
 			},
@@ -113,7 +76,7 @@ describe('JSON-RPC boundary cloning', () => {
 			},
 		});
 
-		const iterable = peers.client.stream({ topic: ['topic'] });
+		const iterable = peers.remote.stream({ topic: ['topic'] });
 		const iterator = iterable[Symbol.asyncIterator]();
 		const first = await iterator.next();
 
@@ -125,6 +88,6 @@ describe('JSON-RPC boundary cloning', () => {
 		expect(first.value).not.toBe(emitted);
 		expect(first.value.items).not.toBe(emitted!.items);
 
-		await peers.close();
+		await Promise.allSettled([peers.closeClient(), peers.closeServer()]);
 	});
 });

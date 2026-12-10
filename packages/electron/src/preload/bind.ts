@@ -1,35 +1,20 @@
 import { ipcRenderer } from 'electron';
 
-import type { FranklinIpcRuntime } from '../shared/api.js';
+import type { IpcBridge } from '../shared/ipc/bridge.js';
 
-/**
- * Creates a scoped IPC runtime. All channels are automatically prefixed
- * with the given namespace — callers use relative channel names.
- */
-export function bindPreloadIpc(namespace: string): FranklinIpcRuntime {
+export function bindPreloadIpc(channel: string): IpcBridge {
 	return {
-		invoke(channel: string, ...args: unknown[]): Promise<unknown> {
-			return ipcRenderer.invoke(
-				`${namespace}:${channel}`,
-				...args,
-			) as Promise<unknown>;
+		send(packet) {
+			ipcRenderer.send(channel, packet);
 		},
 
-		send(channel: string, packet: unknown): void {
-			ipcRenderer.send(`${namespace}:${channel}`, packet);
-		},
-
-		subscribe(
-			channel: string,
-			listener: (packet: unknown) => void,
-		): () => void {
-			const fullChannel = `${namespace}:${channel}`;
+		subscribe(listener) {
 			const handler = (_event: Electron.IpcRendererEvent, packet: unknown) => {
 				listener(packet);
 			};
-			ipcRenderer.on(fullChannel, handler);
+			ipcRenderer.on(channel, handler);
 			return () => {
-				ipcRenderer.removeListener(fullChannel, handler);
+				ipcRenderer.removeListener(channel, handler);
 			};
 		},
 	};

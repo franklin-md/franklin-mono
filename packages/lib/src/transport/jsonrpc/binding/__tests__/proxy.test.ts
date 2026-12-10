@@ -24,13 +24,13 @@ describe('JsonRpcProxyRuntime', () => {
 				jsonrpc: '2.0',
 				id: 0,
 				method: 'add',
-				params: { a: 1, b: 2 },
+				params: [{ a: 1, b: 2 }],
 			});
 			expect(calls[1]![0]).toMatchObject({
 				jsonrpc: '2.0',
 				id: 1,
 				method: 'add',
-				params: { a: 3, b: 4 },
+				params: [{ a: 3, b: 4 }],
 			});
 		});
 
@@ -57,7 +57,7 @@ describe('JsonRpcProxyRuntime', () => {
 			expect(send).toHaveBeenCalledWith({
 				jsonrpc: '2.0',
 				method: 'greet',
-				params: { msg: 'hi' },
+				params: [{ msg: 'hi' }],
 			});
 		});
 
@@ -84,7 +84,7 @@ describe('JsonRpcProxyRuntime', () => {
 				jsonrpc: '2.0',
 				id: 0,
 				method: 'events',
-				params: { topic: 'test' },
+				params: [{ topic: 'test' }],
 			});
 		});
 

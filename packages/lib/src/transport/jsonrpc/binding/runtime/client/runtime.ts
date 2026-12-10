@@ -4,16 +4,22 @@ import type {
 	NotificationHandler,
 	EventHandler,
 } from '../../../../../proxy/index.js';
+import {
+	createNotification,
+	createRequest,
+	createStreamCancel,
+} from '../../../message.js';
 import type { JsonRpcMessage } from '../../../types.js';
 import { isResponse } from '../../../types.js';
 import { AsyncEventQueue } from '../../event-queue.js';
 import type { ClientBindingState, PendingRequest } from '../types.js';
+import { call } from './call.js';
 import { handleResponseForRequest } from './dispatch/request.js';
 import {
 	handleResponseForStream,
 	handleStreamUpdateNotification,
 } from './dispatch/stream.js';
-import { closePending } from '../util.js';
+import { closePending, connectionClosedError } from '../util.js';
 
 export class JsonRpcProxyRuntime implements ProxyRuntime {
 	private readonly state: ClientBindingState;
@@ -30,53 +36,44 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 			nextId: 0,
 			pendingRequests: new Map<number, PendingRequest>(),
 			pendingStreams: new Map<number, AsyncEventQueue<unknown>>(),
+			closed: false,
 		};
 	}
 
-	bindNamespace(key: string): ProxyRuntime {
+	bindNamespace(key: string): JsonRpcProxyRuntime {
 		const childPrefix = this.prefix ? `${this.prefix}/${key}` : key;
 		return new JsonRpcProxyRuntime(this.state.send, childPrefix, this.state);
 	}
 
 	bindMethod(): MethodHandler {
 		const methodName = this.prefix;
-		return (params: unknown) => {
-			const id = this.state.nextId++;
-			return new Promise<unknown>((resolve, reject) => {
-				this.state.pendingRequests.set(id, { resolve, reject });
-				this.state.send({
-					jsonrpc: '2.0',
-					id,
-					method: methodName,
-					params,
-				});
-			});
-		};
+		return (...args: unknown[]) => call(this.state, methodName, args);
 	}
 
 	bindNotification(): NotificationHandler {
 		const methodName = this.prefix;
-		return (params: unknown) => {
-			this.state.send({ jsonrpc: '2.0', method: methodName, params });
+		return (...args: unknown[]) => {
+			if (this.state.closed) return Promise.reject(connectionClosedError());
+			this.state.send(createNotification(methodName, args));
 			return Promise.resolve();
 		};
 	}
 
 	bindEvent(): EventHandler {
 		const methodName = this.prefix;
-		return (params: unknown) => {
+		return (...args: unknown[]) => {
 			const id = this.state.nextId++;
 			// TODO: Do we actually want this stream cancel mechanism?
 			const queue = new AsyncEventQueue<unknown>(() => {
-				this.state.send({
-					jsonrpc: '2.0',
-					method: '$/stream/cancel',
-					params: { requestId: id },
-				});
+				this.state.send(createStreamCancel(id));
 				this.state.pendingStreams.delete(id);
 			});
+			if (this.state.closed) {
+				queue.fail(connectionClosedError());
+				return queue;
+			}
 			this.state.pendingStreams.set(id, queue);
-			this.state.send({ jsonrpc: '2.0', id, method: methodName, params });
+			this.state.send(createRequest(id, methodName, args));
 			return queue;
 		};
 	}
@@ -92,6 +89,6 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 	}
 
 	close(): void {
-		closePending(this.state, new Error('Connection closed'));
+		closePending(this.state, connectionClosedError());
 	}
 }

@@ -11,7 +11,12 @@ export function toErrorPayload(error: unknown): JsonRpcErrorPayload {
 	).toPayload();
 }
 
+export function connectionClosedError(): Error {
+	return new Error('Connection closed');
+}
+
 export function closePending(state: ClientBindingState, error: Error): void {
+	state.closed = true;
 	for (const [, pending] of state.pendingRequests) {
 		pending.reject(error);
 	}
