@@ -540,7 +540,7 @@ describe('stream wire protocol', () => {
 		expect(invocation).toMatchObject({
 			jsonrpc: '2.0',
 			method: 'prompt',
-			params: { message: 'hello' },
+			params: [{ message: 'hello' }],
 		});
 
 		await client.close();

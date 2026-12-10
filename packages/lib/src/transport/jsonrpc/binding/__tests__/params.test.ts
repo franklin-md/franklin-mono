@@ -60,7 +60,7 @@ describe('JSON-RPC params', () => {
 		expect(seen).toEqual([2, 3, 4]);
 	});
 
-	it('sends a single object argument as by-name params', () => {
+	it('sends every call by position, including a single object', () => {
 		const send = vi.fn();
 		const remote = bindClient(
 			namespace({ add: method<(...args: unknown[]) => Promise<void>>() }),
@@ -69,9 +69,10 @@ describe('JSON-RPC params', () => {
 
 		void remote.add({ a: 1 });
 		void remote.add('x', 2);
+		void remote.add();
 
 		expect(
 			send.mock.calls.map(([msg]) => (msg as { params: unknown }).params),
-		).toEqual([{ a: 1 }, ['x', 2]]);
+		).toEqual([[{ a: 1 }], ['x', 2], []]);
 	});
 });

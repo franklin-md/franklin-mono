@@ -12,7 +12,6 @@ import {
 import type { JsonRpcMessage } from '../../../types.js';
 import { isResponse } from '../../../types.js';
 import { AsyncEventQueue } from '../../event-queue.js';
-import { encodeParams } from '../params/encode.js';
 import type { ClientBindingState, PendingRequest } from '../types.js';
 import { call } from './call.js';
 import { handleResponseForRequest } from './dispatch/request.js';
@@ -48,14 +47,13 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 
 	bindMethod(): MethodHandler {
 		const methodName = this.prefix;
-		return (...args: unknown[]) =>
-			call(this.state, methodName, encodeParams(args));
+		return (...args: unknown[]) => call(this.state, methodName, args);
 	}
 
 	bindNotification(): NotificationHandler {
 		const methodName = this.prefix;
 		return (...args: unknown[]) => {
-			this.state.send(createNotification(methodName, encodeParams(args)));
+			this.state.send(createNotification(methodName, args));
 			return Promise.resolve();
 		};
 	}
@@ -70,7 +68,7 @@ export class JsonRpcProxyRuntime implements ProxyRuntime {
 				this.state.pendingStreams.delete(id);
 			});
 			this.state.pendingStreams.set(id, queue);
-			this.state.send(createRequest(id, methodName, encodeParams(args)));
+			this.state.send(createRequest(id, methodName, args));
 			return queue;
 		};
 	}
